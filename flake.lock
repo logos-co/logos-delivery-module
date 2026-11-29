@@ -5703,17 +5703,17 @@
         "rust-rapidsnark": "rust-rapidsnark"
       },
       "locked": {
-        "lastModified": 1794360994,
-        "narHash": "sha256-ElqO2Xg5FLs1EeKtPvYt85QnPn04HCM2NF70dptbVlo=",
+        "lastModified": 1795824731,
+        "narHash": "sha256-KKz3ZDTOzMiPpzl9sd3guv2br+E+5Ld7XHtCU+cam0s=",
         "owner": "logos-blockchain",
         "repo": "logos-execution-zone",
-        "rev": "bafd07be0701398f9bc435f73ab05e9a7936c301",
+        "rev": "cee9f7a7db7d5abb742e3cf1c2efb806b3690407",
         "type": "github"
       },
       "original": {
         "owner": "logos-blockchain",
-        "ref": "v0.4.0-rc3",
         "repo": "logos-execution-zone",
+        "rev": "cee9f7a7db7d5abb742e3cf1c2efb806b3690407",
         "type": "github"
       }
     },
@@ -52331,11 +52331,11 @@
         "logos-module-builder": "logos-module-builder_12"
       },
       "locked": {
-        "lastModified": 1795578810,
-        "narHash": "sha256-T4OqNw2hIZZ1UrKAvqeWe/4+j2+OZSjD0EjtXMG3m20=",
+        "lastModified": 1796000492,
+        "narHash": "sha256-SBVr4lQYnKsHnQALXQXlTtFe/5V+4tpK50GEd3/5Sws=",
         "owner": "logos-co",
         "repo": "logos-membership-allocation-client-module",
-        "rev": "ea9f179f1bfaab1b770600d4c6371b88fd02a029",
+        "rev": "37d9f586e85a364f786859b078bb06da7f465149",
         "type": "github"
       },
       "original": {
@@ -81631,11 +81631,11 @@
         "logos-module-builder": "logos-module-builder_16"
       },
       "locked": {
-        "lastModified": 1795142245,
-        "narHash": "sha256-HJTuYifLr1Q2jeNTLD89Q90Ciu59CP9+28XsSS2oVas=",
+        "lastModified": 1795983088,
+        "narHash": "sha256-2RT2sDP8ds1LqERrUIfFYZsEMArDK6KQju/Pgpe8rCk=",
         "owner": "logos-co",
         "repo": "logos-rln-lez-module",
-        "rev": "5a3b87dd0fecf22e97ce81603eba348d2bff69cc",
+        "rev": "eb9f676d6bd80f8db11f6cc138ac7bee9a9104c6",
         "type": "github"
       },
       "original": {
@@ -81651,17 +81651,17 @@
         "rln_lez_module": "rln_lez_module"
       },
       "locked": {
-        "lastModified": 1795578811,
-        "narHash": "sha256-ojXuEwf25PWJSnjR+7BIaQg4HOs9ym3/HcMWisJQkfE=",
+        "lastModified": 1796007690,
+        "narHash": "sha256-ZEX8Vc3KtKM0fHrACUIDL/NYSMUI8kZpdrDXbUOpe/Y=",
         "owner": "logos-co",
         "repo": "logos-rln-module",
-        "rev": "992fab9747aa84a3c72a36176470dccf226130f6",
+        "rev": "3b9247405de176797e29f900bd066d5830aeeb3c",
         "type": "github"
       },
       "original": {
         "owner": "logos-co",
         "repo": "logos-rln-module",
-        "rev": "992fab9747aa84a3c72a36176470dccf226130f6",
+        "rev": "3b9247405de176797e29f900bd066d5830aeeb3c",
         "type": "github"
       }
     },

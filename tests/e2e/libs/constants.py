@@ -31,7 +31,7 @@ RLN_VALID_MESSAGES = "logos_delivery_rln_valid_messages_total_total"
 
 FLEET_PRESET = "logos.test"
 # The `logos.test` preset's registry on the LEZ testnet (docs/pages/rln.md).
-FLEET_REGISTRY_ID = "logos:testnet:fd322d32a46ddf57eece9db8d68e9b722262d1f770760fca63b8cb9e7775b971"
+FLEET_REGISTRY_ID = "logos:testnet:e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834"
 FLEET_CONTENT_TOPIC_PREFIX = "/fleet-test/1/"
 # Autosharding maps FLEET_CONTENT_TOPIC_PREFIX to shard 6.
 FLEET_PUBSUB_TOPIC = "/waku/2/rs/2/6"

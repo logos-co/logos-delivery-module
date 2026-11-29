@@ -906,7 +906,8 @@ LOGOS_TEST(createNode_without_an_rln_preset_installs_no_plugin) {
     delete impl;
 }
 
-// logos.test ships relay RLN; logos.dev and "" stay off.
+// logos.test ships relay and Mix RLN, each on its own registry; logos.dev and
+// "" stay off.
 LOGOS_TEST(builtin_presets_enable_rln_on_logos_test_only) {
     ::unsetenv(kRlnPresetsEnvVar);
     std::string error;
@@ -917,10 +918,20 @@ LOGOS_TEST(builtin_presets_enable_rln_on_logos_test_only) {
     LOGOS_ASSERT_FALSE(test.enableValidation);
     LOGOS_ASSERT_EQ(test.registryId,
                     std::string("logos:testnet:"
-                                "fd322d32a46ddf57eece9db8d68e9b722262d1f770760fca63b8cb9e7775b971"));
+                                "e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834"));
     LOGOS_ASSERT_EQ(test.rlnIdentifier, std::string(kLogosDeliveryRlnIdentifier));
     LOGOS_ASSERT_EQ(test.epochSizeSec, static_cast<uint64_t>(600));
     LOGOS_ASSERT_EQ(test.maxEpochGap, static_cast<uint64_t>(0));
+    LOGOS_ASSERT_TRUE(test.hasMix());
+    LOGOS_ASSERT_EQ(test.mixRegistryId,
+                    std::string("logos:testnet:"
+                                "2756ac22cb2497e09aed09b7a9ff73d433b70218c9d0226291a1650ac23ea185"));
+    LOGOS_ASSERT_EQ(test.mixRlnIdentifier, std::string(kMixRlnIdentifierV1));
+    LOGOS_ASSERT_EQ(test.mixMetadataTopic, std::string("/mix/1/metadata/proto"));
+    LOGOS_ASSERT_EQ(test.rates.core.rateLimit, static_cast<uint64_t>(600));
+    LOGOS_ASSERT_EQ(test.rates.edge.rateLimit, static_cast<uint64_t>(600));
+    LOGOS_ASSERT_EQ(test.rates.core.mixRateLimit, static_cast<uint64_t>(100));
+    LOGOS_ASSERT_EQ(test.rates.edge.mixRateLimit, static_cast<uint64_t>(20));
 
     const RlnPresetEntry dev = resolveRlnPreset("logos.dev", error);
     LOGOS_ASSERT_TRUE(error.empty());
@@ -1283,10 +1294,15 @@ LOGOS_TEST(preset_table_parses_modes_over_the_entry) {
     }
     std::string err;
     ::unsetenv(kRlnPresetsEnvVar);
+    // The built-in logos.test asks the relay rate alike in both modes and the
+    // mix rate by mode.
     const RlnPresetEntry builtin = resolveRlnPreset("logos.test", err);
     LOGOS_ASSERT_TRUE(err.empty());
-    LOGOS_ASSERT_EQ(rlnBackendStartConfig(builtin, RlnMode::Edge),
-                    rlnBackendStartConfig(builtin, RlnMode::Core));
+    auto builtinEdge = nlohmann::json::parse(rlnBackendStartConfig(builtin, RlnMode::Edge));
+    auto builtinCore = nlohmann::json::parse(rlnBackendStartConfig(builtin, RlnMode::Core));
+    LOGOS_ASSERT_EQ(builtinEdge["registries"][0].dump(), builtinCore["registries"][0].dump());
+    LOGOS_ASSERT_EQ(builtinEdge["registries"][1].value("rate_limit", 0), 20);
+    LOGOS_ASSERT_EQ(builtinCore["registries"][1].value("rate_limit", 0), 100);
     LOGOS_ASSERT_EQ(std::string(rlnModeName(RlnMode::Core)), std::string("Core"));
     LOGOS_ASSERT_EQ(std::string(rlnModeName(RlnMode::Edge)), std::string("Edge"));
 }
@@ -1314,8 +1330,12 @@ LOGOS_TEST(presets_default_to_the_logos_rates) {
     const RlnPresetEntry test = resolveRlnPreset("logos.test", err);
     LOGOS_ASSERT_TRUE(err.empty());
     auto testCore = nlohmann::json::parse(rlnBackendStartConfig(test, RlnMode::Core));
-    LOGOS_ASSERT_EQ(testCore["registries"].size(), static_cast<size_t>(1));
+    LOGOS_ASSERT_EQ(testCore["registries"].size(), static_cast<size_t>(2));
     LOGOS_ASSERT_EQ(testCore["registries"][0].value("rate_limit", 0), 600);
+    LOGOS_ASSERT_EQ(testCore["registries"][1].value("rate_limit", 0), 100);
+    auto testEdge = nlohmann::json::parse(rlnBackendStartConfig(test, RlnMode::Edge));
+    LOGOS_ASSERT_EQ(testEdge["registries"][0].value("rate_limit", 0), 600);
+    LOGOS_ASSERT_EQ(testEdge["registries"][1].value("rate_limit", 0), 20);
 
     {
         const RlnModeRates& rates = table["logos.dev"].rates;

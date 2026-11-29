@@ -22,7 +22,7 @@
     # optional_dependencies as inputs of those names.
     libp2p_module.url = "git+https://github.com/logos-co/logos-libp2p-module?ref=refs/tags/v1.1.1";
     rln_module = {
-      url = "github:logos-co/logos-rln-module/992fab9747aa84a3c72a36176470dccf226130f6";
+      url = "github:logos-co/logos-rln-module/3b9247405de176797e29f900bd066d5830aeeb3c";
       inputs.membership_allocation_client_module.inputs.libp2p_module.follows = "libp2p_module";
     };
     # rln_module's own dependencies, at the revs its lock pins (relock with

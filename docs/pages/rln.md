@@ -29,8 +29,9 @@ epoch size, the application identifier — is a property of the deployment
 rather than of the caller. A client picks a network and gets whatever rate
 limiting that network runs.
 
-Of the shipped presets only `logos.test` runs RLN — relay RLN; `logos.dev`
-and the preset-less `""` have it off (see [`networks.md`](./networks.md)).
+Of the shipped presets only `logos.test` runs RLN — relay RLN and Mix RLN,
+each on a registry of its own; `logos.dev` and the preset-less `""` have it
+off (see [`networks.md`](./networks.md)).
 
 Relay (messaging) RLN and Mix RLN are independent memberships. The preset
 decides which exist; the `createNode` config can only drop one, never add one:
@@ -48,11 +49,12 @@ a relay proof.
 
 | `logos.test` | |
 |---|---|
-| Registry | `logos:testnet:fd322d32a46ddf57eece9db8d68e9b722262d1f770760fca63b8cb9e7775b971` — the LEZ testnet registration program's config account (base58 `J3NXPWUspX2zqJU3tUbR6MHmm83aJc5AzvidEaBBKnat`) |
-| LEZ zone | LEZ v0.3.1, sequencer `https://testnet.lez.logos.co/`, channel `0101010101010101010101010101010101010101010101010101010101010101` |
-| Epoch size | 600 s |
+| Relay registry | `logos:testnet:e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834` — its config account (base58 `GZFUHLEcsGeQFXHeKJGGGWXU1meq385vXGYqnQttW26P`); rates 100 to 600 |
+| Mix registry | `logos:testnet:2756ac22cb2497e09aed09b7a9ff73d433b70218c9d0226291a1650ac23ea185` — its config account (base58 `3eZZ7jwyqZkv3y2x6sYXfbTkn2jkYMMNzEbgTmAWsNi8`); rates 20 to 100; metadata topic `/mix/1/metadata/proto` |
+| LEZ zone | the testnet zone on the LEZ v0.4.0 line, sequencer `https://testnet.lez.logos.co/`. The two accounts are the ones logos-lez-rln's planned deployment `devnet-0.4` has on any chain of that line: they derive from the deployment's secret and name, not from the chain |
+| Epoch size | 600 s (relay); Mix always runs at 10 s |
 | Max epoch gap | the RLN module's default (the preset sets none) |
-| RLN identifier | this application's, `sha256("rln/logos-delivery/v0.0.1")` |
+| RLN identifier | this application's, `sha256("rln/logos-delivery/v0.0.1")`; Mix's own for the mix registry |
 | Validation | off — nodes attach proofs but do not validate incoming ones |
 
 The RLN stack is three modules: `rln_module`, its registry provider
@@ -60,8 +62,9 @@ The RLN stack is three modules: `rln_module`, its registry provider
 `membership_allocation_client_module`, which reaches allocators through a
 libp2p node of its own.
 `flake.lock` pins the revisions this module is built and tested with.
-`rln_lez_module` maps `logos:testnet` to that sequencer through its built-in
-network table, so a `logos.test` node needs no LEZ environment.
+`rln_lez_module` (6.2.2 or later) maps `logos:testnet` to that sequencer
+through its built-in network table, so a `logos.test` node needs no LEZ
+environment.
 
 Sending needs an **active RLN membership** in that registry. Receiving
 doesn't. A node without a membership starts, subscribes, relays and can
@@ -69,13 +72,14 @@ validate proofs. Only its sends fail. How the node gets one is the RLN
 module's business, not the preset's (see
 [How a membership is obtained](#how-a-membership-is-obtained)).
 
-**Upgrading from 0.3.2 or earlier.** Before 0.3.3 `logos.test` named
-`logos:testnet:841312e989c77e3f6f58a5d880a8e25b950b8b5ffba2f39748fa44622c20c893`,
-a registry 0.3.3 no longer uses. A membership registered there does not carry
-over: under the new registry
-`get_membership_state` reports `unknown`, and sends fail until the node holds a
-membership in `logos:testnet:fd322d32…7775b971`. Register a new one from a
-funded payer on that registry's zone.
+**Upgrading from 0.4.0-rc.3 or earlier.** Until then `logos.test` named a
+registry on the LEZ v0.3.1 zone (`logos:testnet:fd322d32…7775b971`, and before
+0.3.3 `logos:testnet:841312e9…2c20c893`). A membership registered there does
+not carry over, and neither does the wallet home `rln_lez_module` kept for that
+zone: under the new registries `get_membership_state` reports `unknown`, and
+sends fail until the node holds a membership in
+`logos:testnet:e7224061…8071c834` (and, for Mix, in
+`logos:testnet:2756ac22…c23ea185`).
 
 - Installing the library's RLN plugin is what makes it mount RLN, and it
   reads that at node creation, so `createNode` does it before handing the
@@ -186,7 +190,8 @@ in this file that sets no rate:
 | `rate-limit` (relay, 600 s epoch) | 600 | 600 |
 | `mix-rate-limit` (Mix, 10 s epoch) | 100 | 20 |
 
-`logos.test` has no mix registry, so only its relay rate is asked. An entry
+`logos.test` names both registries, so a node that runs Mix is asked both
+rates and one that leaves Mix off only the relay one. An entry
 for a name in this file replaces the built-in one, and a rate it leaves
 out is again the default.
 
