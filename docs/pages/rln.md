@@ -51,7 +51,7 @@ a relay proof.
 |---|---|
 | Relay registry | `logos:testnet:e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834` — its config account (base58 `GZFUHLEcsGeQFXHeKJGGGWXU1meq385vXGYqnQttW26P`); rates 100 to 600 |
 | Mix registry | `logos:testnet:2756ac22cb2497e09aed09b7a9ff73d433b70218c9d0226291a1650ac23ea185` — its config account (base58 `3eZZ7jwyqZkv3y2x6sYXfbTkn2jkYMMNzEbgTmAWsNi8`); rates 20 to 100; metadata topic `/mix/1/metadata/proto` |
-| LEZ zone | the testnet zone on the LEZ v0.4.0 line, sequencer `https://testnet.lez.logos.co/`. The two accounts are the ones logos-lez-rln's planned deployment `devnet-0.4` has on any chain of that line: they derive from the deployment's secret and name, not from the chain |
+| LEZ zone | the testnet zone on LEZ v0.4.1, sequencer `https://testnet.lez.logos.co/`. The two accounts are the ones logos-lez-rln's planned deployment `devnet-0.4` has on any chain of the LEZ v0.4.0 line: they derive from the deployment's secret and name, not from the chain |
 | Epoch size | 600 s (relay); Mix always runs at 10 s |
 | Max epoch gap | the RLN module's default (the preset sets none) |
 | RLN identifier | this application's, `sha256("rln/logos-delivery/v0.0.1")`; Mix's own for the mix registry |
@@ -62,7 +62,7 @@ The RLN stack is three modules: `rln_module`, its registry provider
 `membership_allocation_client_module`, which reaches allocators through a
 libp2p node of its own.
 `flake.lock` pins the revisions this module is built and tested with.
-`rln_lez_module` (6.2.2 or later) maps `logos:testnet` to that sequencer
+`rln_lez_module` (6.3.0 or later) maps `logos:testnet` to that sequencer
 through its built-in network table, so a `logos.test` node needs no LEZ
 environment.
 

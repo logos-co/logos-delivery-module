@@ -8,13 +8,13 @@ description: >
 inputs:
   sequencer-image:
     description: The standalone LEZ sequencer.
-    default: harbor.status.im/logos-blockchain/logos-execution-zone/sequencer_service-standalone:v0.4.0-rc5
+    default: harbor.status.im/logos-blockchain/logos-execution-zone/sequencer_service-standalone:v0.4.1
   sequencer-ref:
     description: The logos-execution-zone tag that the sequencer image is built from when the registry is unreachable.
-    default: v0.4.0-rc5
+    default: v0.4.1
   lez-rln-commit:
     description: The logos-lez-rln commit to build.
-    default: fa879cf34935c7e2bd2bfcb5e93122519f692d5f
+    default: 4dd5c07d44ddb0988f495cf5c3b5cdfa0fa9cd82
   rzup-version:
     description: The rzup, from crates.io, that installs cargo-risczero and the risc0 Rust toolchain.
     default: 0.5.2

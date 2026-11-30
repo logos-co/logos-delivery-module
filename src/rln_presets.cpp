@@ -55,7 +55,7 @@ std::string unknownPresetError(const std::string& name)
 // v0.4.0 line: a planned deployment's accounts derive from its secret and
 // name, not from the chain. The registries take rates 100..600 (relay) and
 // 20..100 (mix), which kDefaultRlnModeRates stays within. Needs
-// rln_lez_module >= 6.2.2, which resolves `logos:testnet` to the testnet's
+// rln_lez_module >= 6.3.0, which resolves `logos:testnet` to the testnet's
 // sequencer (https://testnet.lez.logos.co/) itself. maxEpochGap stays 0 so
 // `start` omits it and the RLN module's own default applies.
 const std::map<std::string, RlnPresetEntry>& builtinPresets()
