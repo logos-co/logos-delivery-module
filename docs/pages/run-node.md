@@ -161,7 +161,7 @@ Then wait for the membership (typically 1–3 minutes after the funds land):
 ```bash
 printf '%s' '5e269b6a19fce081f5808b13442dcbc3522197638dd38df5a28bc4e55236b977' > /tmp/rln-id.arg
 logosctl call $RLN get_membership_state \
-  logos:testnet:fd322d32a46ddf57eece9db8d68e9b722262d1f770760fca63b8cb9e7775b971 @/tmp/rln-id.arg
+  logos:testnet:e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834 @/tmp/rln-id.arg
 # "state":"unknown" with provisioning.step "awaiting_funding" → not funded yet
 # "state":"active"                                            → the node can send
 ```

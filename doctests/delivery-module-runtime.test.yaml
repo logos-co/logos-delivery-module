@@ -149,9 +149,9 @@ sections:
           `.#membership_allocation_client_module-lgx` — which reads the pins
           straight out of the lock.
         run: |
-          nix build 'github:logos-co/logos-rln-module/992fab9747aa84a3c72a36176470dccf226130f6#lgx' -o rln-lgx
-          nix build 'github:logos-co/logos-rln-lez-module/5a3b87dd0fecf22e97ce81603eba348d2bff69cc#lgx' -o rln-lez-lgx
-          nix build 'github:logos-co/logos-membership-allocation-client-module/ea9f179f1bfaab1b770600d4c6371b88fd02a029#lgx' -o allocation-client-lgx
+          nix build 'github:logos-co/logos-rln-module/3b9247405de176797e29f900bd066d5830aeeb3c#lgx' -o rln-lgx
+          nix build 'github:logos-co/logos-rln-lez-module/eb9f676d6bd80f8db11f6cc138ac7bee9a9104c6#lgx' -o rln-lez-lgx
+          nix build 'github:logos-co/logos-membership-allocation-client-module/37d9f586e85a364f786859b078bb06da7f465149#lgx' -o allocation-client-lgx
           cp -f rln-lgx/*.lgx rln-lez-lgx/*.lgx allocation-client-lgx/*.lgx packages/
         post_text: "Three more `.lgx` packages, one per module in the chain:"
         extra_run:

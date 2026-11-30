@@ -45,15 +45,19 @@ std::string unknownPresetError(const std::string& name)
            + knownPresetNameList() + ")";
 }
 
-// The identifier is this application's and is known; the registry and epoch
-// size belong to a deployment. Only logos.test runs RLN, on the LEZ testnet
-// registry: the CAIP-10 account is the registration program's config account
-// (base58 J3NXPWUspX2zqJU3tUbR6MHmm83aJc5AzvidEaBBKnat) on the LEZ v0.3.1 zone
-// behind sequencer https://testnet.lez.logos.co/, channel
-// 0101010101010101010101010101010101010101010101010101010101010101.
-// Needs rln_module >= 0.14.2 / rln_lez_module >= 6.0.0, which resolve
-// `logos:testnet` to that sequencer themselves. maxEpochGap stays 0 so `start`
-// omits it and the RLN module's own default applies.
+// The identifiers are known (this application's, and native Mix's); the
+// registries and epoch size belong to a deployment. logos.test runs relay and
+// Mix RLN on the LEZ testnet's two registries: each CAIP-10 account is a
+// registry's config account (relay, base58
+// GZFUHLEcsGeQFXHeKJGGGWXU1meq385vXGYqnQttW26P; mix,
+// 3eZZ7jwyqZkv3y2x6sYXfbTkn2jkYMMNzEbgTmAWsNi8). They are the accounts
+// logos-lez-rln's planned deployment `devnet-0.4` has on any chain of the LEZ
+// v0.4.0 line: a planned deployment's accounts derive from its secret and
+// name, not from the chain. The registries take rates 100..600 (relay) and
+// 20..100 (mix), which kDefaultRlnModeRates stays within. Needs
+// rln_lez_module >= 6.2.2, which resolves `logos:testnet` to the testnet's
+// sequencer (https://testnet.lez.logos.co/) itself. maxEpochGap stays 0 so
+// `start` omits it and the RLN module's own default applies.
 const std::map<std::string, RlnPresetEntry>& builtinPresets()
 {
     static const std::map<std::string, RlnPresetEntry> table = {
@@ -63,9 +67,14 @@ const std::map<std::string, RlnPresetEntry>& builtinPresets()
          RlnPresetEntry{.enabled = true,
                         .enableValidation = false,
                         .registryId = "logos:testnet:"
-                                      "fd322d32a46ddf57eece9db8d68e9b722262d1f770760fca63b8cb9e7775b971",
+                                      "e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834",
                         .rlnIdentifier = kLogosDeliveryRlnIdentifier,
-                        .epochSizeSec = 600}},
+                        .epochSizeSec = 600,
+                        .mixRegistryId = "logos:testnet:"
+                                         "2756ac22cb2497e09aed09b7a9ff73d433b70218c9d0226291a1650ac23ea185",
+                        .mixRlnIdentifier = kMixRlnIdentifierV1,
+                        .mixMetadataTopic = "/mix/1/metadata/proto",
+                        .rates = kDefaultRlnModeRates}},
     };
     return table;
 }
@@ -174,8 +183,13 @@ std::string parseEntry(const nlohmann::json& value, const std::string& who, RlnP
     entry.mixRegistryId = read.str("mix-registry-id");
     entry.mixRlnIdentifier = read.str("mix-rln-identifier");
     entry.mixMetadataTopic = read.str("mix-metadata-topic");
-    const RlnRates rates{read.number("rate-limit"), read.number("mix-rate-limit")};
-    entry.rates = RlnModeRates{.core = rates, .edge = rates};
+    // A rate key sets both modes' rate; one left out keeps each mode's default.
+    entry.rates = kDefaultRlnModeRates;
+    for (RlnMode mode : {RlnMode::Core, RlnMode::Edge}) {
+        RlnRates& rates = entry.rates.of(mode);
+        rates.rateLimit = read.number("rate-limit", rates.rateLimit);
+        rates.mixRateLimit = read.number("mix-rate-limit", rates.mixRateLimit);
+    }
     if (!read.error.empty()) {
         return read.error;
     }
@@ -196,16 +210,12 @@ std::string parseEntry(const nlohmann::json& value, const std::string& who, RlnP
         }
     }
     if (entry.hasMix()) {
-        // Mix proofs ride the relay bridge; the library refuses mix
-        // without relay RLN.
-        if (!entry.enabled) {
-            return who + " has mix-registry-id but RLN is not enabled";
-        }
-        // Relay and Mix prove on two registries: the backend is started for
+        // Mix RLN is independent of relay RLN: a preset may name either.
+        // With both, they prove on two registries: the backend is started for
         // the mix one at Mix's own epoch size and gap. Ids that differ only
         // in letter case would be started as two registries, which the RLN
         // module may take for one.
-        if (equalIgnoringAsciiCase(entry.mixRegistryId, entry.registryId)) {
+        if (entry.enabled && equalIgnoringAsciiCase(entry.mixRegistryId, entry.registryId)) {
             return who + " mix-registry-id must name another registry than registry-id";
         }
         if (!isHex32Bytes(entry.mixRlnIdentifier)) {

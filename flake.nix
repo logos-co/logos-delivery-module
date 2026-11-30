@@ -11,7 +11,7 @@
   inputs = {
     logos-module-builder.url = "github:logos-co/logos-module-builder/0.3.1";
     nix-bundle-lgx.url = "github:logos-co/nix-bundle-lgx";
-    logos-delivery.url = "git+https://github.com/logos-messaging/logos-delivery?submodules=1&rev=546debf794736fa5de0d64087f21fa8581d4c9ef";
+    logos-delivery.url = "git+https://github.com/logos-messaging/logos-delivery?submodules=1&rev=686d3b78084fb567a288378b10297fd31a07de8f";
     # TinyCBOR for the generated binding: nim-ffi's vendored copy, at the rev
     # logos-delivery's nimble.lock pins.
     nim-ffi = {
@@ -22,7 +22,7 @@
     # dependencies and optional_dependencies as inputs of those names.
     libp2p_module.url = "git+https://github.com/logos-co/logos-libp2p-module?ref=refs/tags/v1.1.1";
     rln_module = {
-      url = "github:logos-co/logos-rln-module/992fab9747aa84a3c72a36176470dccf226130f6";
+      url = "github:logos-co/logos-rln-module/3b9247405de176797e29f900bd066d5830aeeb3c";
       inputs.membership_allocation_client_module.inputs.libp2p_module.follows = "libp2p_module";
     };
     # rln_module's own dependencies, at the revs its lock pins (relock with

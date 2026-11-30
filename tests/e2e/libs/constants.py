@@ -21,10 +21,6 @@ PUBSUB_TOPIC = f"/waku/2/rs/{CLUSTER_ID}/0"
 
 # The local LEZ sequencer's JSON-RPC port.
 LEZ_SEQUENCER_PORT = 3040
-# LEZ's CLOCK_50 account and its clock shard (lez/programs/clock/core), with the
-# timestamp in ms at bytes 8-16, 0 until block 50.
-LEZ_CLOCK_50_ACCOUNT = "4BdcjoXkq786TMWcBGGHqcxeLYMZmn17rL4eM9ZyRWkX"
-LEZ_CLOCK_SHARD = "2hwaRW8sMnyKLLRbDRw8k68tiv9bnfq98oxcdtcp157Z"
 # The LEZ testnet's sequencer.
 LEZ_SEQUENCER_URL = "https://testnet.lez.logos.co/"
 
@@ -35,7 +31,7 @@ RLN_VALID_MESSAGES = "logos_delivery_rln_valid_messages_total_total"
 
 FLEET_PRESET = "logos.test"
 # The `logos.test` preset's registry on the LEZ testnet (docs/pages/rln.md).
-FLEET_REGISTRY_ID = "logos:testnet:fd322d32a46ddf57eece9db8d68e9b722262d1f770760fca63b8cb9e7775b971"
+FLEET_REGISTRY_ID = "logos:testnet:e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834"
 FLEET_CONTENT_TOPIC_PREFIX = "/fleet-test/1/"
 # Autosharding maps FLEET_CONTENT_TOPIC_PREFIX to shard 6.
 FLEET_PUBSUB_TOPIC = "/waku/2/rs/2/6"

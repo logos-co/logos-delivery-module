@@ -29,16 +29,32 @@ epoch size, the application identifier — is a property of the deployment
 rather than of the caller. A client picks a network and gets whatever rate
 limiting that network runs.
 
-Of the shipped presets only `logos.test` has RLN **on**; `logos.dev` and the
-preset-less `""` have it off (see [`networks.md`](./networks.md)).
+Of the shipped presets only `logos.test` runs RLN — relay RLN and Mix RLN,
+each on a registry of its own; `logos.dev` and the preset-less `""` have it
+off (see [`networks.md`](./networks.md)).
+
+Relay (messaging) RLN and Mix RLN are independent memberships. The preset
+decides which exist; the `createNode` config can only drop one, never add one:
+
+| Membership | The preset has it with | The config drops it with |
+|---|---|---|
+| relay RLN | `enabled: true` | `rln-relay: false`, or an `rln-relay-eth-contract-address` or `rln-relay-cred-path` (the library's on-chain backend instead) |
+| Mix RLN | `mix-registry-id` | anything that leaves Mix off, by the library's rule: `mix: true` keeps Mix on whatever the anonymity level; otherwise a level of `None`, else `mix: false`, else a network preset that runs no Mix (Mix runs by default on `logos.dev` and `logos.test`) |
+
+Either key may be in any layer the library reads (top level, `kernelConf`,
+`messagingOverrides`). With relay RLN dropped, or with a preset that has only a
+mix registry, the library's relay plugin is not installed: Mix proofs reach the
+backend over the mix bridge, and Core nodes publish the proof metadata without
+a relay proof.
 
 | `logos.test` | |
 |---|---|
-| Registry | `logos:testnet:fd322d32a46ddf57eece9db8d68e9b722262d1f770760fca63b8cb9e7775b971` — the LEZ testnet registration program's config account (base58 `J3NXPWUspX2zqJU3tUbR6MHmm83aJc5AzvidEaBBKnat`) |
-| LEZ zone | LEZ v0.3.1, sequencer `https://testnet.lez.logos.co/`, channel `0101010101010101010101010101010101010101010101010101010101010101` |
-| Epoch size | 600 s |
+| Relay registry | `logos:testnet:e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834` — its config account (base58 `GZFUHLEcsGeQFXHeKJGGGWXU1meq385vXGYqnQttW26P`); rates 100 to 600 |
+| Mix registry | `logos:testnet:2756ac22cb2497e09aed09b7a9ff73d433b70218c9d0226291a1650ac23ea185` — its config account (base58 `3eZZ7jwyqZkv3y2x6sYXfbTkn2jkYMMNzEbgTmAWsNi8`); rates 20 to 100; metadata topic `/mix/1/metadata/proto` |
+| LEZ zone | the testnet zone on the LEZ v0.4.0 line, sequencer `https://testnet.lez.logos.co/`. The two accounts are the ones logos-lez-rln's planned deployment `devnet-0.4` has on any chain of that line: they derive from the deployment's secret and name, not from the chain |
+| Epoch size | 600 s (relay); Mix always runs at 10 s |
 | Max epoch gap | the RLN module's default (the preset sets none) |
-| RLN identifier | this application's, `sha256("rln/logos-delivery/v0.0.1")` |
+| RLN identifier | this application's, `sha256("rln/logos-delivery/v0.0.1")`; Mix's own for the mix registry |
 | Validation | off — nodes attach proofs but do not validate incoming ones |
 
 The RLN stack is three modules: `rln_module`, its registry provider
@@ -46,8 +62,9 @@ The RLN stack is three modules: `rln_module`, its registry provider
 `membership_allocation_client_module`, which reaches allocators through a
 libp2p node of its own.
 `flake.lock` pins the revisions this module is built and tested with.
-`rln_lez_module` maps `logos:testnet` to that sequencer through its built-in
-network table, so a `logos.test` node needs no LEZ environment.
+`rln_lez_module` (6.2.2 or later) maps `logos:testnet` to that sequencer
+through its built-in network table, so a `logos.test` node needs no LEZ
+environment.
 
 Sending needs an **active RLN membership** in that registry. Receiving
 doesn't. A node without a membership starts, subscribes, relays and can
@@ -55,13 +72,14 @@ validate proofs. Only its sends fail. How the node gets one is the RLN
 module's business, not the preset's (see
 [How a membership is obtained](#how-a-membership-is-obtained)).
 
-**Upgrading from 0.3.2 or earlier.** Before 0.3.3 `logos.test` named
-`logos:testnet:841312e989c77e3f6f58a5d880a8e25b950b8b5ffba2f39748fa44622c20c893`,
-a registry 0.3.3 no longer uses. A membership registered there does not carry
-over: under the new registry
-`get_membership_state` reports `unknown`, and sends fail until the node holds a
-membership in `logos:testnet:fd322d32…7775b971`. Register a new one from a
-funded payer on that registry's zone.
+**Upgrading from 0.4.0-rc.3 or earlier.** Until then `logos.test` named a
+registry on the LEZ v0.3.1 zone (`logos:testnet:fd322d32…7775b971`, and before
+0.3.3 `logos:testnet:841312e9…2c20c893`). A membership registered there does
+not carry over, and neither does the wallet home `rln_lez_module` kept for that
+zone: under the new registries `get_membership_state` reports `unknown`, and
+sends fail until the node holds a membership in
+`logos:testnet:e7224061…8071c834` (and, for Mix, in
+`logos:testnet:2756ac22…c23ea185`).
 
 - Installing the library's RLN plugin is what makes it mount RLN, and it
   reads that at node creation, so `createNode` does it before handing the
@@ -157,10 +175,24 @@ the preset and the key, and the key is never read as its default. A key this
 module does not know is ignored.
 
 `rate-limit` (optional) is the rate asked for the node's relay membership
-when the RLN module obtains one; omitted or `0`, the RLN module's default
-(100) is asked. An allocator may grant less, a registry the node already
-holds a membership on keeps that membership's rate, and the RLN module
-refuses a rate outside the registry's bounds.
+when the RLN module obtains one. Omitted, it is the default, 600 for both
+modes (a message a second over a 600 s epoch); `0` leaves it to the RLN
+module's own default (100). An allocator may grant less, a registry the node
+already holds a membership on keeps that membership's rate, and the RLN
+module refuses a rate outside the registry's bounds.
+
+The built-in `logos.test` preset runs at the defaults, and so does a preset
+in this file that sets no rate:
+
+| Rate | Core | Edge |
+|---|---|---|
+| `rate-limit` (relay, 600 s epoch) | 600 | 600 |
+| `mix-rate-limit` (Mix, 10 s epoch) | 100 | 20 |
+
+`logos.test` names both registries, so a node that runs Mix is asked both
+rates and one that leaves Mix off only the relay one. An entry
+for a name in this file replaces the built-in one, and a rate it leaves
+out is again the default.
 
 ### How a membership is obtained
 
@@ -202,42 +234,33 @@ and mix budgets are independent. The preset carries that registry:
 defaults it). The mix registry always runs at 10 s epochs and a gap of 3;
 neither is configurable. `mix-registry-id` has to name another registry than
 `registry-id`: the same id, also in another letter case, fails the file, as
-do a mix registry on a disabled entry, a missing `mix-metadata-topic` and an
+do a missing `mix-metadata-topic` and an
 identifier that is not 32 bytes of hex. `mix-rate-limit` (optional) is the
-rate asked for the mix membership, on the same terms as `rate-limit`;
-omitted or `0`, the RLN module's default (100) is asked, whatever
-`rate-limit` says.
+rate asked for the mix membership, on the same terms as `rate-limit`.
+Omitted, it is the mode's default (100 for Core, 20 for Edge); `0` leaves it
+to the RLN module's default (100), whatever `rate-limit` says.
 
-With a mix registry in the preset, this module starts the backend for both
-registries (one `start`), and a `createNode` config that turns Mix on
-receives `mix-rln-registry-id`, `mix-rln-identifier-hex` and
-`mix-rln-metadata-topic` from the preset — an identifier or topic the config
-already carries is left as written. What turns Mix on depends on the config
-shape, by the library's own rule for mounting Mix, and the keys go where that
-shape takes node keys:
+With a mix registry in the preset and Mix on, this module starts the backend
+for the node's registries (one `start`) and the `createNode` config receives
+`mix-rln-registry-id`, `mix-rln-identifier-hex` and `mix-rln-metadata-topic`
+from the preset; an identifier or topic the config already carries is left as
+written. The keys go where the config shape takes node keys:
 
-| Shape | Mix is on with | Keys go to |
-|---|---|---|
-| flat (bare node keys at the top level) | `"mix": true`, or an anonymity level above `None` | the top level |
-| kernel entry (`entryLayer: "kernel"`) | `"mix": true` in `kernelConf` | `kernelConf` |
+| Shape | Keys go to |
+|---|---|
+| flat (bare node keys at the top level) | the top level |
+| layered (`mode`, `preset`, `messagingOverrides`) | `messagingOverrides` |
+| kernel entry (`entryLayer: "kernel"`) | `kernelConf` |
 
-A kernel-entry config carries no `preset` (the library accepts no key outside
-`kernelConf` there), so such a node takes the preset-less `""` entry.
-
-A layered config (`mode`, `preset`, `messagingOverrides`) cannot run native
-Mix with RLN on the library this module pins: the keys would go into
-`messagingOverrides`, where that library accepts no `mix-rln-*` key, so
-`createNode` fails.
-
-An anonymity level above `None` is `anonymityLevel` (also spelled
-`anonymity-level`) `Preferred` or `Required`. A config that does not turn Mix
-on gets none of the keys. On a preset that runs RLN with a managed backend, a
-`mix-rln-registry-id` set in the node config (top level, `kernelConf` or
-`messagingOverrides`, also spelled `mixRlnRegistryId`, whether or not `mix`
-is on) must equal the preset's mix registry; any other value, or the key when
-the preset has no mix registry, fails `createNode`. `rlnState` reports
-`mixRegistryId`, `mixRlnIdentifier`, `mixEpochSizeSec` and `mixMaxEpochGap`
-beside the relay fields.
+The kernel entry reads no anonymity level: there `mix` in `kernelConf`, else
+the network preset, decides. A config that leaves Mix off gets none of the keys
+and the node takes no mix membership. On a preset that runs RLN with a managed
+backend, a `mix-rln-registry-id` set in the node config (in any layer, also
+spelled `mixRlnRegistryId`) must equal the preset's mix registry; any other
+value, or the key on a node that takes no mix membership, fails `createNode`.
+`rlnState` reports `mixRegistryId`, `mixRlnIdentifier`, `mixEpochSizeSec` and
+`mixMaxEpochGap` beside the relay fields, and the relay fields only when the
+node takes the relay membership.
 
 A host that shares the backend with other consumers sets
 `manage-backend: false` and starts the RLN module itself, naming both
@@ -283,7 +306,7 @@ only these:
 
 A key a mode sets replaces the entry's value for nodes of that mode; a key it
 leaves out is inherited from the entry, and a mode the entry does not name
-runs the entry as written. Everything else — registries, epoch sizes,
+runs the entry as written. A rate neither sets is that mode's default. Everything else — registries, epoch sizes,
 identifiers — is the deployment's and cannot be set in a mode.
 
 An unknown mode or a mode written twice (`edge` and `Edge`) fails the file as
@@ -291,8 +314,8 @@ An unknown mode or a mode written twice (`edge` and `Edge`) fails the file as
 `preset "" mode edge: …`.
 
 `rlnState` reports what the node asks as a node of its mode: `mode` (`Core`
-or `Edge`), `rateLimit` and `mixRateLimit` (a rate left to the RLN module's
-default of 100 is omitted; `mixRateLimit` appears only with a mix registry).
+or `Edge`), `rateLimit` and `mixRateLimit` (a rate set to `0`, left to the RLN
+module's default of 100, is omitted; `mixRateLimit` appears only with a mix registry).
 These are the rates asked, not the ones a membership was granted at: that is
 `rln_module.get_membership_state`'s `rate_limit` once the membership is
 active.
