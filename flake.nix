@@ -40,7 +40,7 @@
         cp ${inputs.nim-ffi}/ffi/codegen/templates/cpp/vendor/tinycbor/*.[ch] lib/tinycbor/
         chmod -R u+w lib/tinycbor
       '';
-      module = logos-module-builder.lib.mkLogosModule {
+      moduleArgs = {
         src = ./.;
         configFile = ./metadata.json;
         flakeInputs = inputs;
@@ -150,6 +150,22 @@
           done
         '';
       };
+      module = logos-module-builder.lib.mkLogosModule moduleArgs;
+
+      # Windows CI only: the RLN chain has no Windows build to load.
+      rlnOptionalMetadata =
+        let meta = builtins.fromJSON (builtins.readFile ./metadata.json); in
+        builtins.toFile "metadata.json" (builtins.toJSON (meta // {
+          dependencies = builtins.filter (d: d != "rln_module") meta.dependencies;
+          optional_dependencies = meta.optional_dependencies ++ [ "rln_module" ];
+        }));
+      rlnOptionalModule = logos-module-builder.lib.mkLogosModule (moduleArgs // {
+        configFile = rlnOptionalMetadata;
+        preConfigure = stageTinycbor + ''
+          cp -f ${rlnOptionalMetadata} metadata.json
+        '';
+        tests = null;
+      });
 
       # The module dependencies (the RLN chain, optional libp2p), re-exported
       # from their top-level inputs as `<name>-lgx`.
@@ -172,6 +188,8 @@
         builtins.foldl' (acc: name:
           acc // (reexport system name "lgx")
         ) { } reexported
-      )) module.packages;
+      ) // (if system == "x86_64-windows" then {
+        install-portable-rln-optional = rlnOptionalModule.packages.${system}.install-portable;
+      } else { })) module.packages;
     };
 }

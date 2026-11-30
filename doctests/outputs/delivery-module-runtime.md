@@ -24,11 +24,15 @@ Because the module is built from the commit under test and then loaded and calle
 through a real `logosctl` daemon, a green run is real evidence that this change
 keeps the delivery module loadable and callable.
 
-This walkthrough runs on Linux and macOS. On Windows, CI only cross-builds
-the module: it cannot be loaded there, because the RLN chain it requires
-includes `membership_allocation_client_module`, which has no Windows build.
+On Windows, CI cross-builds the module and uses a staged native `logosctl`
+host to create a node without RLN (Rate Limiting Nullifier) and without
+`libp2p_module`. Neither has a Windows build, so that leg loads
+`#install-portable-rln-optional`: a CI-only build of this module that keeps
+`rln_module` optional and is otherwise the same. It uses an offline config,
+verifies RLN stays disabled, and stops before `start`, which requires
+network access.
 
-**What you'll build:** This `delivery_module`, packaged as `.lgx` and installed into a `logosctl` session on Linux/macOS.
+**What you'll build:** This `delivery_module`, packaged as `.lgx` and installed into a `logosctl` session on Linux/macOS, then loaded by a native `logosctl` daemon on Windows.
 
 **What you'll learn:**
 
@@ -40,6 +44,7 @@ includes `membership_allocation_client_module`, which has no Windows build.
 - How to create and start a delivery node with `createNode` and `start`
 - How to tell a created node from a running one, and read its connection status
 - How to shut the daemon down and confirm it has exited
+- How CI loads the module and creates a node on Windows without the RLN modules
 
 ## Prerequisites
 
@@ -52,7 +57,7 @@ echo 'experimental-features = nix-command flakes' >> ~/.config/nix/nix.conf
 
 Verify: `nix flake --help >/dev/null 2>&1 && echo "Flakes enabled"`
 
-- **A Linux or macOS machine.**
+- **A Linux or macOS machine for the package walkthrough.** The Windows section runs in CI against staged cross-built artifacts.
 
 ---
 
@@ -383,4 +388,83 @@ non-zero, so we add `|| true` to let the doc-test assert on the output:
 
 ```bash
 logosctl daemon status
+```
+
+---
+
+## Step 4: Create a Windows node without the RLN modules
+
+CI stages the Windows module, its DLLs, and a native `logosctl` host.
+The RLN modules this module requires have no Windows build, so CI stages
+`install-portable-rln-optional`, the build that keeps `rln_module`
+optional. Copy it into a private session's `modules/` directory, then
+start a daemon on that session and use an offline node config. The shared
+Windows runner provides `run` to launch each staged executable.
+
+### 4.1 Stage the delivery module
+
+```bash
+mkdir -p windows-smoke-config/modules
+cp -R install-portable-rln-optional/modules/delivery_module windows-smoke-config/modules/
+
+```
+
+### 4.2 Write an offline node config
+
+```json
+{"logLevel":"INFO"}
+```
+
+### 4.3 Start the Windows daemon
+
+```bash
+run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config daemon start --detach
+```
+
+### 4.4 Discover the module
+
+```bash
+run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config module ls
+```
+
+### 4.5 Load the module without the RLN modules
+
+```bash
+run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config module load delivery_module
+```
+
+### 4.6 Inspect the module methods
+
+```bash
+run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config module show delivery_module
+```
+
+### 4.7 Create an offline delivery node
+
+```bash
+run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config call delivery_module createNode @windows-smoke-node.json
+```
+
+### 4.8 Confirm RLN remains disabled
+
+```bash
+run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config call delivery_module rlnState
+```
+
+### 4.9 Confirm the node is created but not running
+
+```bash
+run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config call delivery_module getNodeInfo IsRunning
+```
+
+### 4.10 Read the connection status of the stopped node
+
+```bash
+run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config call delivery_module getConnectionStatus
+```
+
+### 4.11 Stop the Windows daemon
+
+```bash
+run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config daemon stop
 ```

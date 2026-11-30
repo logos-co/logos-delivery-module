@@ -27,11 +27,15 @@ intro: |
   through a real `logosctl` daemon, a green run is real evidence that this change
   keeps the delivery module loadable and callable.
 
-  This walkthrough runs on Linux and macOS. On Windows, CI only cross-builds
-  the module: it cannot be loaded there, because the RLN chain it requires
-  includes `membership_allocation_client_module`, which has no Windows build.
+  On Windows, CI cross-builds the module and uses a staged native `logosctl`
+  host to create a node without RLN (Rate Limiting Nullifier) and without
+  `libp2p_module`. Neither has a Windows build, so that leg loads
+  `#install-portable-rln-optional`: a CI-only build of this module that keeps
+  `rln_module` optional and is otherwise the same. It uses an offline config,
+  verifies RLN stays disabled, and stops before `start`, which requires
+  network access.
 
-what_you_build: "This `delivery_module`, packaged as `.lgx` and installed into a `logosctl` session on Linux/macOS."
+what_you_build: "This `delivery_module`, packaged as `.lgx` and installed into a `logosctl` session on Linux/macOS, then loaded by a native `logosctl` daemon on Windows."
 
 what_you_learn:
   - How to build the `logosctl` runtime from its flake
@@ -42,6 +46,7 @@ what_you_learn:
   - How to create and start a delivery node with `createNode` and `start`
   - How to tell a created node from a running one, and read its connection status
   - How to shut the daemon down and confirm it has exited
+  - How CI loads the module and creates a node on Windows without the RLN modules
 
 prerequisites:
   - |
@@ -53,7 +58,7 @@ prerequisites:
     ```
 
     Verify: `nix flake --help >/dev/null 2>&1 && echo "Flakes enabled"`
-  - "**A Linux or macOS machine.**"
+  - "**A Linux or macOS machine for the package walkthrough.** The Windows section runs in CI against staged cross-built artifacts."
 
 sections:
   - title: "Build logosctl"
@@ -369,3 +374,75 @@ sections:
         code_block: "logosctl daemon status"
         expect_contains:
           - '"status":"not_running"'
+
+  - title: "Create a Windows node without the RLN modules"
+    platform: windows
+    step: true
+    text: |
+      CI stages the Windows module, its DLLs, and a native `logosctl` host.
+      The RLN modules this module requires have no Windows build, so CI stages
+      `install-portable-rln-optional`, the build that keeps `rln_module`
+      optional. Copy it into a private session's `modules/` directory, then
+      start a daemon on that session and use an offline node config. The shared
+      Windows runner provides `run` to launch each staged executable.
+    steps:
+      - title: "Stage the delivery module"
+        run: |
+          mkdir -p windows-smoke-config/modules
+          cp -R install-portable-rln-optional/modules/delivery_module windows-smoke-config/modules/
+        check_file: windows-smoke-config/modules/delivery_module/manifest.json
+
+      - title: "Write an offline node config"
+        file:
+          path: windows-smoke-node.json
+          language: json
+          content: |
+            {"logLevel":"INFO"}
+
+      - title: "Start the Windows daemon"
+        run: "run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config daemon start --detach"
+        expect_contains:
+          - "Daemon started"
+
+      - title: "Discover the module"
+        run: "run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config module ls"
+        expect_contains:
+          - '"name":"delivery_module"'
+
+      - title: "Load the module without the RLN modules"
+        run: "run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config module load delivery_module"
+        expect_contains:
+          - '"status":"ok"'
+          - '"module":"rln_module"'
+          - '"reason":"not_installed"'
+
+      - title: "Inspect the module methods"
+        run: "run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config module show delivery_module"
+        expect_contains:
+          - '"name":"delivery_module"'
+          - '"name":"createNode"'
+
+      - title: "Create an offline delivery node"
+        run: "run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config call delivery_module createNode @windows-smoke-node.json"
+        expect_contains:
+          - '"success":true'
+
+      - title: "Confirm RLN remains disabled"
+        run: "run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config call delivery_module rlnState"
+        expect_contains:
+          - '"state":"Disabled"'
+
+      - title: "Confirm the node is created but not running"
+        run: "run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config call delivery_module getNodeInfo IsRunning"
+        expect_contains:
+          - '"value":"false"'
+
+      - title: "Read the connection status of the stopped node"
+        run: "run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config call delivery_module getConnectionStatus"
+        expect_contains:
+          - '"value":"Disconnected"'
+
+      - title: "Stop the Windows daemon"
+        run: "run windows-logosctl/bin/logosctl.exe --config-dir ./windows-smoke-config daemon stop"
+        expect_contains:
+          - '"status":"ok"'
