@@ -310,8 +310,8 @@ def _lez_sequencer_config(payer_public_key: str) -> dict:
                 "minimum_sequencer_stake": 149,
                 "posting_timeframe": 300,
                 "posting_timeout": 25,
-                "exit_delay": 100,
                 "max_block_size": 1048576,
+                "finality_depth": 35,
             },
             "actions": [
                 {
@@ -398,7 +398,7 @@ def _run_setup(lez_rln: Path, home: Path, payer: str) -> str:
     """Deploy a registry on a fresh tree, paid by `payer`, and return its config account."""
     setup = _lez_rln_tool(
         lez_rln, "run_setup", home,
-        env={"LEZ_RLN_PAYER": payer, "LEZ_RLN_TREE_ID_HEX": secrets.token_hex(32), "RISC0_DEV_MODE": "1"},
+        env={"LEZ_RLN_PAYER": payer, "LEZ_RLN_TREE_LABEL": secrets.token_hex(16), "RISC0_DEV_MODE": "1"},
     )
     config_account = next(
         (line.split()[-1] for line in setup.splitlines() if line.startswith("Config account:")), None

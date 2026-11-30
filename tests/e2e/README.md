@@ -202,7 +202,8 @@ cargo install rzup --version <rzup-version> --locked
 rzup install cargo-risczero <cargo-risczero-version> && rzup install rust <risc0-rust-version>
 git clone https://github.com/logos-co/logos-lez-rln.git /tmp/logos-lez-rln
 cd /tmp/logos-lez-rln && git checkout <lez-rln-commit>
-cargo risczero build --manifest-path lez-rln/methods/guest/Cargo.toml
+RISC0_DOCKER_CONTAINER_TAG=<risc0-guest-builder-tag> \
+  cargo risczero build --manifest-path lez-rln/methods/guest/Cargo.toml
 cargo build --release --manifest-path lez-rln/Cargo.toml --bin mint_payer --bin run_setup --bin fund_account
 export E2E_LEZ_RLN_DIR=/tmp/logos-lez-rln
 cd -
