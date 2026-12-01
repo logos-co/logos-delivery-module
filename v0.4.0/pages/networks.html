@@ -505,10 +505,12 @@ delivery changes, not to build against.</p>
 dotless spelling (<code class="docutils literal notranslate"><span class="pre">logosdev</span></code>, <code class="docutils literal notranslate"><span class="pre">logostest</span></code>).</p>
 <p>The preset also selects the node’s RLN settings — registry, epoch size and
 application identifier — which is why RLN needs no configuration of its own.
-<code class="docutils literal notranslate"><span class="pre">logos.dev</span></code> runs with it off. <code class="docutils literal notranslate"><span class="pre">logos.test</span></code> runs it on the LEZ testnet
-registry, so a <code class="docutils literal notranslate"><span class="pre">logos.test</span></code> node needs the RLN modules, and an active RLN
-membership to send; see <a class="reference internal" href="rln.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">rln.md</span></code></span></a> for how a preset turns
-it on and how a local deployment supplies its own.</p>
+<code class="docutils literal notranslate"><span class="pre">logos.test</span></code> runs relay RLN and Mix RLN on the LEZ testnet’s two registries,
+so a node on it needs the RLN modules, and an active RLN membership to send
+(a second one, on the mix registry, to send through Mix). <code class="docutils literal notranslate"><span class="pre">logos.dev</span></code> runs
+with RLN off, relay and Mix alike: Mix routing stays on there, with no hop
+rate limited. See <a class="reference internal" href="rln.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">rln.md</span></code></span></a> for how a preset turns RLN on and how
+a local deployment supplies its own.</p>
 <p>The live node list and status for both fleets is at
 <a class="reference external" href="https://fleets.logos.co/">fleets.logos.co</a>.</p>
 <blockquote>

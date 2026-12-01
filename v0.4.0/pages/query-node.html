@@ -450,7 +450,7 @@ directly if you have <code class="docutils literal notranslate"><span class="pre
 <span class="w">  </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"success"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"[\"Version\",\"Metrics\",\"MyMultiaddresses\",\"MyENR\",\"MyPeerId\"]"</span>
+<span class="w">    </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"[\"Version\",\"Metrics\",\"Multiaddrs\",\"ENR\",\"PeerId\"]"</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span>
 <span class="p">}</span>
@@ -459,7 +459,7 @@ directly if you have <code class="docutils literal notranslate"><span class="pre
 </section>
 <section id="read-a-specific-value">
 <h2>Read a specific value<a class="headerlink" href="#read-a-specific-value" title="Link to this heading">#</a></h2>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>logoscore<span class="w"> </span>call<span class="w"> </span>delivery_module<span class="w"> </span>getNodeInfo<span class="w"> </span>MyENR<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>logoscore<span class="w"> </span>call<span class="w"> </span>delivery_module<span class="w"> </span>getNodeInfo<span class="w"> </span>ENR<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
 </pre></div>
 </div>
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
@@ -475,7 +475,7 @@ directly if you have <code class="docutils literal notranslate"><span class="pre
 </pre></div>
 </div>
 <p>The value lives at <code class="docutils literal notranslate"><span class="pre">.result.value</span></code>. Extract it with <code class="docutils literal notranslate"><span class="pre">jq</span> <span class="pre">-r</span></code>:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>logoscore<span class="w"> </span>call<span class="w"> </span>delivery_module<span class="w"> </span>getNodeInfo<span class="w"> </span>MyPeerId<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.result.value'</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>logoscore<span class="w"> </span>call<span class="w"> </span>delivery_module<span class="w"> </span>getNodeInfo<span class="w"> </span>PeerId<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.result.value'</span>
 </pre></div>
 </div>
 </section>
@@ -489,16 +489,16 @@ directly if you have <code class="docutils literal notranslate"><span class="pre
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MyPeerId</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">getNodeInfo</span> <span class="pre">MyPeerId</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PeerId</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">getNodeInfo</span> <span class="pre">PeerId</span></code></p></td>
 <td><p>libp2p peer ID</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MyENR</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">getNodeInfo</span> <span class="pre">MyENR</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ENR</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">getNodeInfo</span> <span class="pre">ENR</span></code></p></td>
 <td><p>discv5 ENR URI</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MyMultiaddresses</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">getNodeInfo</span> <span class="pre">MyMultiaddresses</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Multiaddrs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">getNodeInfo</span> <span class="pre">Multiaddrs</span></code></p></td>
 <td><p>Listen multiaddresses</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Metrics</span></code></p></td>
