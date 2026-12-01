@@ -1,7 +1,7 @@
 {
     "name": "delivery_module",
     "display_name": "Delivery Module",
-    "version": "0.3.3",
+    "version": "0.4.0",
     "description": "Logos Delivery Module - High-level message-delivery API",
     "author": "Logos Core Team",
     "type": "core",
@@ -11,8 +11,8 @@
     "codegen": {
         "impl_header": "delivery_module_plugin.h"
     },
-    "dependencies": [],
-    "optional_dependencies": ["libp2p_module", "liblogos_rln_module"],
+    "dependencies": ["rln_module"],
+    "optional_dependencies": ["libp2p_module"],
     "include": [
         "liblogosdelivery.so",
         "liblogosdelivery.dylib",
