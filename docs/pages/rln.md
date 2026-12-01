@@ -72,7 +72,7 @@ validate proofs. Only its sends fail. How the node gets one is the RLN
 module's business, not the preset's (see
 [How a membership is obtained](#how-a-membership-is-obtained)).
 
-**Upgrading from 0.4.0-rc.3 or earlier.** Until then `logos.test` named a
+**Upgrading from 0.3.3 or earlier.** Until then `logos.test` named a
 registry on the LEZ v0.3.1 zone (`logos:testnet:fd322d32…7775b971`, and before
 0.3.3 `logos:testnet:841312e9…2c20c893`). A membership registered there does
 not carry over, and neither does the wallet home `rln_lez_module` kept for that
