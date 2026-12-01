@@ -5703,17 +5703,17 @@
         "rust-rapidsnark": "rust-rapidsnark"
       },
       "locked": {
-        "lastModified": 1795824731,
-        "narHash": "sha256-KKz3ZDTOzMiPpzl9sd3guv2br+E+5Ld7XHtCU+cam0s=",
+        "lastModified": 1796042513,
+        "narHash": "sha256-mA9stV3aha0PIpnEsltpwwT9ccGvqa42kFpXbw1F0QU=",
         "owner": "logos-blockchain",
         "repo": "logos-execution-zone",
-        "rev": "cee9f7a7db7d5abb742e3cf1c2efb806b3690407",
+        "rev": "347821138182b9daf09b5a8472ef003d959f51b2",
         "type": "github"
       },
       "original": {
         "owner": "logos-blockchain",
         "repo": "logos-execution-zone",
-        "rev": "cee9f7a7db7d5abb742e3cf1c2efb806b3690407",
+        "rev": "347821138182b9daf09b5a8472ef003d959f51b2",
         "type": "github"
       }
     },
@@ -52331,11 +52331,11 @@
         "logos-module-builder": "logos-module-builder_12"
       },
       "locked": {
-        "lastModified": 1796000492,
-        "narHash": "sha256-SBVr4lQYnKsHnQALXQXlTtFe/5V+4tpK50GEd3/5Sws=",
+        "lastModified": 1796072229,
+        "narHash": "sha256-PPQEXR2n71Twi0SnI6ivLoM2mzHPpjYqHWzJLAbc52s=",
         "owner": "logos-co",
         "repo": "logos-membership-allocation-client-module",
-        "rev": "37d9f586e85a364f786859b078bb06da7f465149",
+        "rev": "e9cef12455b577088a485142e41e65a564047f15",
         "type": "github"
       },
       "original": {
@@ -81631,11 +81631,11 @@
         "logos-module-builder": "logos-module-builder_16"
       },
       "locked": {
-        "lastModified": 1795983088,
-        "narHash": "sha256-2RT2sDP8ds1LqERrUIfFYZsEMArDK6KQju/Pgpe8rCk=",
+        "lastModified": 1796075685,
+        "narHash": "sha256-bO9mov8ziN4uCzR8RrE87c3/E4ZuNZkVwSIAybzc6ag=",
         "owner": "logos-co",
         "repo": "logos-rln-lez-module",
-        "rev": "eb9f676d6bd80f8db11f6cc138ac7bee9a9104c6",
+        "rev": "215be96b8b115741c332d53fa03f6d6f31207044",
         "type": "github"
       },
       "original": {
@@ -81651,17 +81651,17 @@
         "rln_lez_module": "rln_lez_module"
       },
       "locked": {
-        "lastModified": 1796007690,
-        "narHash": "sha256-ZEX8Vc3KtKM0fHrACUIDL/NYSMUI8kZpdrDXbUOpe/Y=",
+        "lastModified": 1796077883,
+        "narHash": "sha256-zBSO9G5+lcoeJB/8nXcHHtXlS1M084bXNjg7x3yVY+g=",
         "owner": "logos-co",
         "repo": "logos-rln-module",
-        "rev": "3b9247405de176797e29f900bd066d5830aeeb3c",
+        "rev": "3ecb3ee35697700d90d9b1d004cfd5c2e2064358",
         "type": "github"
       },
       "original": {
         "owner": "logos-co",
         "repo": "logos-rln-module",
-        "rev": "3b9247405de176797e29f900bd066d5830aeeb3c",
+        "rev": "3ecb3ee35697700d90d9b1d004cfd5c2e2064358",
         "type": "github"
       }
     },

@@ -313,6 +313,7 @@ def _lez_sequencer_config(payer_public_key: str) -> dict:
                 "max_block_size": 1048576,
                 "finality_depth": 35,
             },
+            "salt": "11" * 32,
             "actions": [
                 {
                     "supply_account": {
