@@ -280,6 +280,29 @@ LOGOS_TEST(failed_start_stops_the_half_started_node) {
     delivery_test_rln::resetRlnMockState();
 }
 
+// The host unloads the module before the process exits. The node has to go
+// then: the destructor runs from exit(), too late to emit or to call a module.
+LOGOS_TEST(aboutToUnload_releases_the_node_once) {
+    auto t = LogosTestContext("delivery_module");
+    auto* impl = createInitializedImpl(t);
+    LOGOS_ASSERT_TRUE(impl->start().success);
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 0);
+
+    LOGOS_ASSERT_TRUE(impl->_logosCoreAboutToUnload_() == LogosShutdown::Synchronous);
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 1);
+    LOGOS_ASSERT_FALSE(impl->stop().success);
+
+    delete impl;
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 1);
+}
+
+LOGOS_TEST(aboutToUnload_without_createNode_is_a_no_op) {
+    auto t = LogosTestContext("delivery_module");
+    DeliveryModuleImpl impl;
+    LOGOS_ASSERT_TRUE(impl._logosCoreAboutToUnload_() == LogosShutdown::Synchronous);
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 0);
+}
+
 LOGOS_TEST(successful_start_does_not_stop_the_node) {
     auto t = LogosTestContext("delivery_module");
     delivery_test_events::resetNodeLifecycleEvents();
