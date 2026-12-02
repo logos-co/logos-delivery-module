@@ -230,13 +230,17 @@ std::string RlnBridge::startBackend(std::string configJson)
     return lifecycleResult(Op::Start, r, err);
 }
 
-std::string RlnBridge::stopBackend()
+// Well inside the 5 s a host gives a module process to end.
+static constexpr int kUnloadStopTimeoutMs = 1'500;
+
+std::string RlnBridge::stopBackend(bool unloading)
 {
     if (!m_enabled.load(std::memory_order_acquire)) {
         return "rln bridge is not enabled";
     }
     logos::CallError err;
-    const StdLogosResult r = m_rlnModule->stop(&err, timeoutMsFor(Op::Stop));
+    const StdLogosResult r = m_rlnModule->stop(
+        &err, unloading ? kUnloadStopTimeoutMs : timeoutMsFor(Op::Stop));
     return lifecycleResult(Op::Stop, r, err);
 }
 
