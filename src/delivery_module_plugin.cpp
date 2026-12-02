@@ -357,7 +357,16 @@ void DeliveryModuleImpl::releaseServiceDiscoveryPlugin()
 
 DeliveryModuleImpl::~DeliveryModuleImpl()
 {
+    // Nothing is left to release when the host called aboutToUnload().
     releaseNode();
+}
+
+LogosShutdown DeliveryModuleImpl::aboutToUnload()
+{
+    std::lock_guard<std::mutex> lock(createNodeMutex);
+    unloading = true;
+    releaseNode();
+    return LogosShutdown::Synchronous;
 }
 
 std::shared_ptr<const RlnPresetEntry> DeliveryModuleImpl::rlnConfigSnapshot() const
@@ -1159,7 +1168,7 @@ void DeliveryModuleImpl::stopRlnBackend()
     joinRlnBringUp();
     const auto config = rlnConfigSnapshot();
     if (config->runsRln() && config->manageBackend && rlnBridge->enabled()) {
-        const std::string failure = rlnBridge->stopBackend();
+        const std::string failure = rlnBridge->stopBackend(unloading);
         if (!failure.empty()) {
             fprintf(stderr, "DeliveryModuleImpl: rln module stop failed: %s\n",
                     failure.c_str());
