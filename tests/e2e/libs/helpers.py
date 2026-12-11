@@ -93,6 +93,7 @@ def make_delivery_config(
         "discv5Discovery": False,
         "reliabilityEnabled": True,
         "nat": "none",
+        "pluginKadDiscovery": plugin_kad_discovery,
     }
     if static_peers:
         cfg["staticnodes"] = static_peers
@@ -100,8 +101,6 @@ def make_delivery_config(
         cfg["lightpushnode"] = lightpush_node
     if enable_kad_discovery or plugin_kad_discovery:
         cfg["enableKadDiscovery"] = True
-    if plugin_kad_discovery:
-        cfg["pluginKadDiscovery"] = True
     if kad_bootstrap_nodes:
         cfg["kadBootstrapNodes"] = kad_bootstrap_nodes
     if kad_service_lookup_interval_sec:
