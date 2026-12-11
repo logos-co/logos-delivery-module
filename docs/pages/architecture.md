@@ -51,7 +51,7 @@ operator's public service node, a self-hosted network — are documented with
 
 ## Plugin-hosted discovery
 
-With kademlia on and `pluginKadDiscovery` set (the module's default outside
+With kademlia on and `pluginKadDiscovery` on (the module's default outside
 Windows), logos-delivery delegates kademlia service discovery to this module,
 which hosts it on `libp2p_module`. After `createNode`
 the module asks the node (`logosdelivery_get_discovery_requirements`) whether a
