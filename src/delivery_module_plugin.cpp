@@ -72,8 +72,8 @@ std::vector<uint8_t> decodeBase64Payload(const nlohmann::json& payloadValue) {
 // single global event callback with a per-event listener registry, so each name
 // is registered separately; the JSON payload still carries the snake_case
 // "eventType" that event_callback dispatches on. Upstream also emits
-// onTopicHealthChange, onConnectionChange and onReceivedMessage, which the
-// module does not surface.
+// onTopicHealthChange, onConnectionChange, onReceivedMessage and onNodeError,
+// which the module does not surface.
 constexpr const char* kEventNames[] = {
     "onMessageSent",
     "onMessageError",

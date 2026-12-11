@@ -18,6 +18,7 @@ LOGOS_DELIVERY_SERVICE_ID = "/logos/delivery"
 CONTENT_TOPIC = "/test/1/logos-delivery-e2e/proto"
 # The network's only shard, so every content topic maps to it.
 PUBSUB_TOPIC = f"/waku/2/rs/{CLUSTER_ID}/0"
+SHARD = "0"
 
 # The local LEZ sequencer's JSON-RPC port.
 LEZ_SEQUENCER_PORT = 3040
