@@ -10,6 +10,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <map>
 #include <string>
 #include <thread>
@@ -278,6 +279,47 @@ LOGOS_TEST(failed_start_stops_the_half_started_node) {
     LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_stop_node"), 1);
     LOGOS_ASSERT_TRUE(delivery_test_events::g_lastNodeStopped.fired);
     delivery_test_rln::resetRlnMockState();
+}
+
+// The host unloads the module before the process exits. The node has to go
+// then: the destructor runs from exit(), too late to emit or to call a module.
+LOGOS_TEST(aboutToUnload_releases_the_node_once) {
+    auto t = LogosTestContext("delivery_module");
+    auto* impl = createInitializedImpl(t);
+    LOGOS_ASSERT_TRUE(impl->start().success);
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 0);
+
+    std::promise<void> finished;
+    impl->_logosCoreSetUnloadFinished_([&finished] { finished.set_value(); });
+    LOGOS_ASSERT_TRUE(impl->_logosCoreAboutToUnload_() == LogosShutdown::Asynchronous);
+    LOGOS_ASSERT_TRUE(finished.get_future().wait_for(std::chrono::seconds(5)) ==
+                      std::future_status::ready);
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 1);
+    LOGOS_ASSERT_FALSE(impl->stop().success);
+
+    delete impl;
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 1);
+}
+
+LOGOS_TEST(createNode_after_aboutToUnload_is_rejected) {
+    auto t = LogosTestContext("delivery_module");
+    auto* impl = createInitializedImpl(t);
+
+    LOGOS_ASSERT_TRUE(impl->_logosCoreAboutToUnload_() == LogosShutdown::Asynchronous);
+    delete impl;
+
+    t.mockCFunction("logosdelivery_ctx_create").returns(1);
+    DeliveryModuleImpl fresh;
+    LOGOS_ASSERT_TRUE(fresh._logosCoreAboutToUnload_() == LogosShutdown::Synchronous);
+    LOGOS_ASSERT_FALSE(fresh.createNode(R"({"logLevel":"INFO"})").success);
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_create"), 1);
+}
+
+LOGOS_TEST(aboutToUnload_without_createNode_is_a_no_op) {
+    auto t = LogosTestContext("delivery_module");
+    DeliveryModuleImpl impl;
+    LOGOS_ASSERT_TRUE(impl._logosCoreAboutToUnload_() == LogosShutdown::Synchronous);
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 0);
 }
 
 LOGOS_TEST(successful_start_does_not_stop_the_node) {
