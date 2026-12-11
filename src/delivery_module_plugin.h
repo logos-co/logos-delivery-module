@@ -591,8 +591,11 @@ private:
     // Stops a backend this module started. Run when the node context is
     // released: stop() leaves RLN up.
     void stopRlnBackend();
-    // Set by aboutToUnload().
+    // Set by aboutToUnload(); createNode refuses from then on.
     bool unloading{false};
+    // Runs releaseNode() for aboutToUnload(), off the host's thread, which
+    // rejects outbound calls such as the RLN module's stop.
+    std::thread unloadThread;
     std::mutex rlnBackendStopMutex;
 
     // Undoes installRlnPlugin: clears the library's RLN plugin and resets both
@@ -608,7 +611,8 @@ private:
     // Releases the node while events can still be emitted and other modules
     // called. The destructor is too late: this object is a static, destroyed
     // by exit(), when the provider its events go to and the token store its
-    // calls use may be gone.
+    // calls use may be gone. Synchronous when there is no node; otherwise
+    // releases it on unloadThread and calls unloadFinished() when done.
     LogosShutdown aboutToUnload() override;
 
     // createNode's failure exit: releaseNode(), then report RLN as Disabled if

@@ -10,6 +10,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <map>
 #include <string>
 #include <thread>
@@ -288,12 +289,30 @@ LOGOS_TEST(aboutToUnload_releases_the_node_once) {
     LOGOS_ASSERT_TRUE(impl->start().success);
     LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 0);
 
-    LOGOS_ASSERT_TRUE(impl->_logosCoreAboutToUnload_() == LogosShutdown::Synchronous);
+    std::promise<void> finished;
+    impl->_logosCoreSetUnloadFinished_([&finished] { finished.set_value(); });
+    LOGOS_ASSERT_TRUE(impl->_logosCoreAboutToUnload_() == LogosShutdown::Asynchronous);
+    LOGOS_ASSERT_TRUE(finished.get_future().wait_for(std::chrono::seconds(5)) ==
+                      std::future_status::ready);
     LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 1);
     LOGOS_ASSERT_FALSE(impl->stop().success);
 
     delete impl;
     LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_destroy"), 1);
+}
+
+LOGOS_TEST(createNode_after_aboutToUnload_is_rejected) {
+    auto t = LogosTestContext("delivery_module");
+    auto* impl = createInitializedImpl(t);
+
+    LOGOS_ASSERT_TRUE(impl->_logosCoreAboutToUnload_() == LogosShutdown::Asynchronous);
+    delete impl;
+
+    t.mockCFunction("logosdelivery_ctx_create").returns(1);
+    DeliveryModuleImpl fresh;
+    LOGOS_ASSERT_TRUE(fresh._logosCoreAboutToUnload_() == LogosShutdown::Synchronous);
+    LOGOS_ASSERT_FALSE(fresh.createNode(R"({"logLevel":"INFO"})").success);
+    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_create"), 1);
 }
 
 LOGOS_TEST(aboutToUnload_without_createNode_is_a_no_op) {
