@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Run a delivery node &#8212; Logos Delivery Module 0.4.1 documentation</title>
+    <title>Run a delivery node &#8212; Logos Delivery Module 0.4.2 documentation</title>
   
   
   
@@ -39,14 +39,14 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
 
-    <script src="../_static/documentation_options.js?v=c87aa342"></script>
+    <script src="../_static/documentation_options.js?v=ff822928"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'pages/run-node';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.17.1';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://logos-co.github.io/logos-delivery-module/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.4.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.4.2';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             false;
         </script>
@@ -58,7 +58,7 @@
     <link rel="prev" title="Networks: logos.dev vs logos.test" href="networks.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.4.1" />
+  <meta name="docsearch:version" content="0.4.2" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -134,7 +134,7 @@
     <img src="../_static/logos-logo-dark.png" class="logo__image only-dark pst-js-only" alt=""/>
   
   
-    <p class="title logo__title">Delivery Module 0.4.1</p>
+    <p class="title logo__title">Delivery Module 0.4.2</p>
   
 </a></div>
     
@@ -752,20 +752,21 @@ when to call <code class="docutils literal notranslate"><span class="pre">start<
 </section>
 <section id="plugin-hosted-discovery">
 <h3>Plugin-hosted discovery<a class="headerlink" href="#plugin-hosted-discovery" title="Link to this heading">#</a></h3>
-<p>Enable it with <code class="docutils literal notranslate"><span class="pre">&quot;pluginKadDiscovery&quot;:</span> <span class="pre">true</span></code> in <code class="docutils literal notranslate"><span class="pre">messagingOverrides</span></code> (or in
-<code class="docutils literal notranslate"><span class="pre">kernelConf</span></code> for a kernel-only node); leave it out to keep the node’s internal
-discovery. On top of <a class="reference download internal" download="" href="../_downloads/1ab476f44a356e788b485db128d52fdc/logos-dev.json"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">conf/logos-dev.json</span></code></span></a> the
-switch is all it takes:</p>
+<p>Outside Windows, this module sets <code class="docutils literal notranslate"><span class="pre">&quot;pluginKadDiscovery&quot;:</span> <span class="pre">true</span></code> unless the
+config sets it, so kademlia runs on <code class="docutils literal notranslate"><span class="pre">libp2p_module</span></code> wherever the preset (or
+<code class="docutils literal notranslate"><span class="pre">enableKadDiscovery</span></code>) turns it on. Set it to <code class="docutils literal notranslate"><span class="pre">false</span></code> in <code class="docutils literal notranslate"><span class="pre">messagingOverrides</span></code>
+(or in <code class="docutils literal notranslate"><span class="pre">kernelConf</span></code> for a kernel-only node) to keep kademlia in-process:</p>
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
 <span class="w">  </span><span class="nt">"preset"</span><span class="p">:</span><span class="w"> </span><span class="s2">"logos.dev"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"messagingOverrides"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"pluginKadDiscovery"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="nt">"messagingOverrides"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"pluginKadDiscovery"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <p>Extra DHT bootstrap peers go through the node’s own <code class="docutils literal notranslate"><span class="pre">kad-bootstrap-node</span></code> key.</p>
 <p>It needs <code class="docutils literal notranslate"><span class="pre">libp2p_module</span></code> installed next to this module (see the Nix build
-above). Without it <code class="docutils literal notranslate"><span class="pre">start</span></code> fails and the node is stopped. On Windows, where
-<code class="docutils literal notranslate"><span class="pre">libp2p_module</span></code> has no build, use internal discovery.</p>
+above). Without it <code class="docutils literal notranslate"><span class="pre">start</span></code> fails and the node is stopped: install it, or set
+<code class="docutils literal notranslate"><span class="pre">pluginKadDiscovery</span></code> to <code class="docutils literal notranslate"><span class="pre">false</span></code>. On Windows, where <code class="docutils literal notranslate"><span class="pre">libp2p_module</span></code> has no
+build, kademlia stays in-process.</p>
 <p><code class="docutils literal notranslate"><span class="pre">LIBP2P_MODULE_CONFIG</span></code> (inline JSON or a file path) is optional. Set it only to
 override libp2p’s own defaults, for example its listen addresses when other
 nodes must reach it: unset, it listens on an ephemeral loopback port. With

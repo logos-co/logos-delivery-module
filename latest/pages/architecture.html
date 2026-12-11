@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Architecture &#8212; Logos Delivery Module 0.4.1 documentation</title>
+    <title>Architecture &#8212; Logos Delivery Module 0.4.2 documentation</title>
   
   
   
@@ -39,14 +39,14 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
 
-    <script src="../_static/documentation_options.js?v=c87aa342"></script>
+    <script src="../_static/documentation_options.js?v=ff822928"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'pages/architecture';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.17.1';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://logos-co.github.io/logos-delivery-module/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.4.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.4.2';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             false;
         </script>
@@ -58,7 +58,7 @@
     <link rel="prev" title="Internal docs" href="internal.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.4.1" />
+  <meta name="docsearch:version" content="0.4.2" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -134,7 +134,7 @@
     <img src="../_static/logos-logo-dark.png" class="logo__image only-dark pst-js-only" alt=""/>
   
   
-    <p class="title logo__title">Delivery Module 0.4.1</p>
+    <p class="title logo__title">Delivery Module 0.4.2</p>
   
 </a></div>
     
@@ -492,8 +492,9 @@ operator’s public service node, a self-hosted network — are documented with
 </section>
 <section id="plugin-hosted-discovery">
 <h2>Plugin-hosted discovery<a class="headerlink" href="#plugin-hosted-discovery" title="Link to this heading">#</a></h2>
-<p>With <code class="docutils literal notranslate"><span class="pre">pluginKadDiscovery</span></code> on, logos-delivery delegates kademlia service
-discovery to this module, which hosts it on <code class="docutils literal notranslate"><span class="pre">libp2p_module</span></code>. After <code class="docutils literal notranslate"><span class="pre">createNode</span></code>
+<p>With kademlia on and <code class="docutils literal notranslate"><span class="pre">pluginKadDiscovery</span></code> on (the module’s default outside
+Windows), logos-delivery delegates kademlia service discovery to this module,
+which hosts it on <code class="docutils literal notranslate"><span class="pre">libp2p_module</span></code>. After <code class="docutils literal notranslate"><span class="pre">createNode</span></code>
 the module asks the node (<code class="docutils literal notranslate"><span class="pre">logosdelivery_get_discovery_requirements</span></code>) whether a
 plugin is expected and which DHT bootstrap peers its configuration resolved,
 presets included. It sets <code class="docutils literal notranslate"><span class="pre">libp2p_module</span></code> up from that answer — the peers as
