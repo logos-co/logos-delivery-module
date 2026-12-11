@@ -972,6 +972,34 @@ LOGOS_TEST(builtin_logos_dev_preset_leaves_rln_off) {
     LOGOS_ASSERT_EQ(impl.rlnState().value.value("state", ""), std::string("Disabled"));
 }
 
+#ifndef _WIN32
+LOGOS_TEST(kademlia_defaults_to_the_libp2p_module_plugin) {
+    auto t = LogosTestContext("delivery_module");
+    delivery_test_rln::resetRlnMockState();
+    ::unsetenv(kRlnPresetsEnvVar);
+    t.mockCFunction("logosdelivery_ctx_create").returns(1);
+
+    DeliveryModuleImpl impl;
+    LOGOS_ASSERT_TRUE(impl.createNode(R"({"preset":"logos.dev"})").success);
+    auto libCfg = nlohmann::json::parse(delivery_test_rln::g_lastCreateConfigJson);
+    LOGOS_ASSERT_TRUE(libCfg["messagingOverrides"].value("plugin-kad-discovery", false));
+}
+
+LOGOS_TEST(a_caller_plugin_kad_discovery_setting_is_kept) {
+    auto t = LogosTestContext("delivery_module");
+    delivery_test_rln::resetRlnMockState();
+    ::unsetenv(kRlnPresetsEnvVar);
+    t.mockCFunction("logosdelivery_ctx_create").returns(1);
+
+    DeliveryModuleImpl impl;
+    LOGOS_ASSERT_TRUE(impl.createNode(
+        R"({"preset":"logos.dev","messagingOverrides":{"pluginKadDiscovery":false}})").success);
+    auto libCfg = nlohmann::json::parse(delivery_test_rln::g_lastCreateConfigJson);
+    LOGOS_ASSERT_FALSE(libCfg["messagingOverrides"].contains("plugin-kad-discovery"));
+    LOGOS_ASSERT_FALSE(libCfg["messagingOverrides"].value("pluginKadDiscovery", true));
+}
+#endif
+
 // The empty preset carries no RLN, so naming it must not turn it on.
 LOGOS_TEST(builtin_empty_preset_leaves_rln_off) {
     auto t = LogosTestContext("delivery_module");

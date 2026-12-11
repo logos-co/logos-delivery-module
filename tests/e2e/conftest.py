@@ -595,6 +595,7 @@ def rln_node_factory(
 def fleet_node_factory(
     daemon_factory: Callable[..., Any],
     _rln_modules: None,
+    _libp2p_module: None,
     lez_wallet: Path,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> Iterator[Callable[..., DeliveryNode]]:

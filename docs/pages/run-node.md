@@ -352,23 +352,24 @@ when to call `start` on a node with Mix on.
 
 ### Plugin-hosted discovery
 
-Enable it with `"pluginKadDiscovery": true` in `messagingOverrides` (or in
-`kernelConf` for a kernel-only node); leave it out to keep the node's internal
-discovery. On top of [`conf/logos-dev.json`](../../conf/logos-dev.json) the
-switch is all it takes:
+Outside Windows, this module sets `"pluginKadDiscovery": true` unless the
+config sets it, so kademlia runs on `libp2p_module` wherever the preset (or
+`enableKadDiscovery`) turns it on. Set it to `false` in `messagingOverrides`
+(or in `kernelConf` for a kernel-only node) to keep kademlia in-process:
 
 ```json
 {
   "preset": "logos.dev",
-  "messagingOverrides": { "pluginKadDiscovery": true }
+  "messagingOverrides": { "pluginKadDiscovery": false }
 }
 ```
 
 Extra DHT bootstrap peers go through the node's own `kad-bootstrap-node` key.
 
 It needs `libp2p_module` installed next to this module (see the Nix build
-above). Without it `start` fails and the node is stopped. On Windows, where
-`libp2p_module` has no build, use internal discovery.
+above). Without it `start` fails and the node is stopped: install it, or set
+`pluginKadDiscovery` to `false`. On Windows, where `libp2p_module` has no
+build, kademlia stays in-process.
 
 `LIBP2P_MODULE_CONFIG` (inline JSON or a file path) is optional. Set it only to
 override libp2p's own defaults, for example its listen addresses when other

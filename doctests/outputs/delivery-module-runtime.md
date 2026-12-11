@@ -116,9 +116,9 @@ ls packages/
 ### 2.2 Build the libp2p dependency
 
 `libp2p_module` is an optional dependency of `delivery_module`: it
-hosts external service discovery. A node configured for that
-(`plugin-kad-discovery`) fails to start without it; any other node
-runs without it. Build it at the rev this module's `flake.lock` pins
+hosts kademlia discovery. Outside Windows, a node whose preset runs
+kademlia fails to start without it unless `plugin-kad-discovery` is
+`false`; any other node runs without it. Build it at the rev this module's `flake.lock` pins
 for it. From a clone, this flake re-exports the
 same package — `nix build '.#libp2p_module-lgx'` — which reads the
 pin straight out of the lock.
