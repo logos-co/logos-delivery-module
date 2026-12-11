@@ -72,8 +72,8 @@ std::vector<uint8_t> decodeBase64Payload(const nlohmann::json& payloadValue) {
 // single global event callback with a per-event listener registry, so each name
 // is registered separately; the JSON payload still carries the snake_case
 // "eventType" that event_callback dispatches on. Upstream also emits
-// onTopicHealthChange, onConnectionChange and onReceivedMessage, which the
-// module does not surface.
+// onTopicHealthChange, onConnectionChange, onReceivedMessage and onNodeError,
+// which the module does not surface.
 constexpr const char* kEventNames[] = {
     "onMessageSent",
     "onMessageError",
@@ -777,9 +777,11 @@ static std::string callerMixRegistryError(const nlohmann::json& value, const Rln
 // carries the preset's validation switch into the config as
 // rln-disable-validation: deployment policy, so it overrides any client key.
 // With a mix preset, sets each mix-rln-* key the caller left unset where the
-// target turns Mix on (mixIsOn). Each setting goes where the config shape
-// accepts it: kernelConf when present, messagingOverrides (created if needed)
-// for the layered shapes, top level for a bare WakuNodeConf. A
+// target turns Mix on (mixIsOn). Outside Windows, sets plugin-kad-discovery
+// unless the caller set it, so kademlia runs on libp2p_module. Each setting
+// goes where the config shape accepts it: kernelConf when present,
+// messagingOverrides (created if needed) for the layered shapes, top level for
+// a bare WakuNodeConf. A
 // mix-rln-registry-id the caller wrote, in any of those objects, must pass
 // callerMixRegistryError. `namedPreset` is the preset as named, `preset` the
 // memberships this node takes (nodeRlnPreset). nullopt on failure, with the
@@ -836,7 +838,13 @@ static std::optional<std::string> applyConfigDefaults(const std::string& cfg,
     // `preset` is this node's (nodeRlnPreset): a mix registry is left only
     // when the node runs Mix.
     const bool mixRegistry = preset.hasMix();
-    if (!persistencePath.empty() || disableRlnValidation || mixRegistry) {
+#ifdef _WIN32
+    const bool pluginKad = false;
+#else
+    const bool pluginKad =
+        !lastValue(configLayers(cfgObj), {"plugin-kad-discovery", "pluginkaddiscovery"});
+#endif
+    if (!persistencePath.empty() || disableRlnValidation || mixRegistry || pluginKad) {
         nlohmann::json* target = &cfgObj;
         const bool kernelEntry = isKernelEntry(cfgObj);
         if (auto kernelConfKey = findKey(cfgObj, {"kernelconf"});
@@ -860,6 +868,9 @@ static std::optional<std::string> applyConfigDefaults(const std::string& cfg,
         }
         if (target && disableRlnValidation) {
             (*target)["rln-disable-validation"] = true;
+        }
+        if (target && pluginKad) {
+            (*target)["plugin-kad-discovery"] = true;
         }
         if (target && mixRegistry) {
             const auto callerSet = [&](const char* dashed, const char* joined) {

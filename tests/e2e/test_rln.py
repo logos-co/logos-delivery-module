@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from libs.constants import CONTENT_TOPIC, PUBSUB_TOPIC, RLN_VALID_MESSAGES
+from libs.constants import CONTENT_TOPIC, RLN_VALID_MESSAGES, SHARD
 from libs.helpers import (
     event_message_hash,
     is_connected,
@@ -85,7 +85,7 @@ def test_validating_node_receives_message_with_proof(rln_node_factory, lez_regis
         sender.send(CONTENT_TOPIC, "with-proof")
         wait_for_event(events, "messageReceived", timeout=RECEIVED_TIMEOUT_S)
 
-    assert validating.metric(RLN_VALID_MESSAGES, shard=PUBSUB_TOPIC) >= 1
+    assert validating.metric(RLN_VALID_MESSAGES, shard=SHARD) >= 1
 
 
 @pytest.mark.rln
@@ -110,7 +110,7 @@ def test_validating_service_relays_lightpush_with_proof(rln_node_factory, delive
         client.send(CONTENT_TOPIC, "lightpush-with-proof")
         wait_for_event(events, "messageReceived", timeout=RECEIVED_TIMEOUT_S)
 
-    assert service.metric(RLN_VALID_MESSAGES, shard=PUBSUB_TOPIC) >= 1
+    assert service.metric(RLN_VALID_MESSAGES, shard=SHARD) >= 1
 
 
 def test_send_with_rln_off_propagates(delivery_node_factory):

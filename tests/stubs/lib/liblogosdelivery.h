@@ -126,8 +126,8 @@ extern "C"
   // per event name. Names: "onMessageSent", "onMessageError",
   // "onMessagePropagated", "onMessageReceived", "onConnectionStatusChange",
   // "onTopicHealthChange", "onConnectionChange", "onReceivedMessage",
-  // "onChannelMessageReceived" (payload base64-encoded), "onChannelMessageSent"
-  // and "onChannelMessageError".
+  // "onChannelMessageReceived" (payload base64-encoded), "onChannelMessageSent",
+  // "onChannelMessageError" and "onNodeError".
   //
   // Takes the raw context (LogosDeliveryCtx::ptr). Returns a non-zero listener
   // id (0 on an invalid context). The callback runs on a dedicated event thread

@@ -29,10 +29,9 @@ constexpr int kFirstContactTimeoutMs = 5000;
 // Reaches the caller as the reason start() failed, so it says what to do.
 constexpr const char* kLibp2pUnavailable =
     "libp2p_module is not available (not installed or not loaded), but this "
-    "node is configured for external service discovery, which it hosts. "
-    "Install and load libp2p_module, or configure internal discovery instead "
-    "(e.g. discv5, without plugin-kad-discovery); on Windows internal "
-    "discovery is the only option";
+    "node runs kademlia on it. Install and load libp2p_module, or set "
+    "plugin-kad-discovery to false to keep kademlia as internal discovery; on "
+    "Windows internal discovery is the only option";
 
 // Opt-in trace of the plugin boundary to the file named by LD_DISCO_TRACE:
 // logos-core discards a module's own stdout/stderr, so there is no other view.
