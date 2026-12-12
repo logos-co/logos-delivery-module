@@ -918,14 +918,14 @@ LOGOS_TEST(builtin_presets_enable_rln_on_logos_test_only) {
     LOGOS_ASSERT_FALSE(test.enableValidation);
     LOGOS_ASSERT_EQ(test.registryId,
                     std::string("logos:testnet:"
-                                "e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834"));
+                                "b6dce6eab0e4ead882f588a25770c29f4c8d1887568efc80f5b1fc76e662660a"));
     LOGOS_ASSERT_EQ(test.rlnIdentifier, std::string(kLogosDeliveryRlnIdentifier));
     LOGOS_ASSERT_EQ(test.epochSizeSec, static_cast<uint64_t>(600));
     LOGOS_ASSERT_EQ(test.maxEpochGap, static_cast<uint64_t>(0));
     LOGOS_ASSERT_TRUE(test.hasMix());
     LOGOS_ASSERT_EQ(test.mixRegistryId,
                     std::string("logos:testnet:"
-                                "2756ac22cb2497e09aed09b7a9ff73d433b70218c9d0226291a1650ac23ea185"));
+                                "c8a324073119e850d05f91d6fe1b611b03c60e302e504a641ed5d28ee43f27b8"));
     LOGOS_ASSERT_EQ(test.mixRlnIdentifier, std::string(kMixRlnIdentifierV1));
     LOGOS_ASSERT_EQ(test.mixMetadataTopic, std::string("/mix/1/metadata/proto"));
     LOGOS_ASSERT_EQ(test.rates.core.rateLimit, static_cast<uint64_t>(600));

@@ -47,17 +47,13 @@ std::string unknownPresetError(const std::string& name)
 
 // The identifiers are known (this application's, and native Mix's); the
 // registries and epoch size belong to a deployment. logos.test runs relay and
-// Mix RLN on the LEZ testnet's two registries: each CAIP-10 account is a
-// registry's config account (relay, base58
-// GZFUHLEcsGeQFXHeKJGGGWXU1meq385vXGYqnQttW26P; mix,
-// 3eZZ7jwyqZkv3y2x6sYXfbTkn2jkYMMNzEbgTmAWsNi8). They are the accounts
-// logos-lez-rln's planned deployment `devnet-0.4` has on any chain of the LEZ
-// v0.4.0 line: a planned deployment's accounts derive from its secret and
-// name, not from the chain. The registries take rates 100..600 (relay) and
-// 20..100 (mix), which kDefaultRlnModeRates stays within. Needs
-// rln_lez_module >= 6.3.0, which resolves `logos:testnet` to the testnet's
-// sequencer (https://testnet.lez.logos.co/) itself. maxEpochGap stays 0 so
-// `start` omits it and the RLN module's own default applies.
+// Mix RLN on the LEZ testnet's two RLN 0.5 (PR #43 depth-20) registries: each
+// CAIP-10 account is a registry's config account. The registries take rates
+// 100..600 (relay) and 20..100 (mix), which kDefaultRlnModeRates stays within.
+// Needs rln_module >= 0.21.0 and rln_lez_module >= 7.0.0, which resolves
+// `logos:testnet` to the testnet's sequencer (https://testnet.lez.logos.co/)
+// itself. maxEpochGap stays 0 so `start` omits it and the RLN module's own
+// default applies.
 const std::map<std::string, RlnPresetEntry>& builtinPresets()
 {
     static const std::map<std::string, RlnPresetEntry> table = {
@@ -67,11 +63,11 @@ const std::map<std::string, RlnPresetEntry>& builtinPresets()
          RlnPresetEntry{.enabled = true,
                         .enableValidation = false,
                         .registryId = "logos:testnet:"
-                                      "e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834",
+                                      "b6dce6eab0e4ead882f588a25770c29f4c8d1887568efc80f5b1fc76e662660a",
                         .rlnIdentifier = kLogosDeliveryRlnIdentifier,
                         .epochSizeSec = 600,
                         .mixRegistryId = "logos:testnet:"
-                                         "2756ac22cb2497e09aed09b7a9ff73d433b70218c9d0226291a1650ac23ea185",
+                                         "c8a324073119e850d05f91d6fe1b611b03c60e302e504a641ed5d28ee43f27b8",
                         .mixRlnIdentifier = kMixRlnIdentifierV1,
                         .mixMetadataTopic = "/mix/1/metadata/proto",
                         .rates = kDefaultRlnModeRates}},
