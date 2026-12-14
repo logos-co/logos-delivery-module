@@ -69,7 +69,9 @@ public:
     // starts nor stops the RLN module. Both run on the caller's thread and
     // return the module's reply text (empty on success, error text otherwise).
     std::string startBackend(std::string configJson);
-    std::string stopBackend();
+    // unloading: the host is tearing this module down and may have ended the RLN
+    // module already, so don't wait long for it.
+    std::string stopBackend(bool unloading = false);
 
     // Op entry points (any thread; return immediately — the reply reaches the
     // library later via logosdelivery_rln_response). The registry and

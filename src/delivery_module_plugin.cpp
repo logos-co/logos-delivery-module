@@ -357,7 +357,30 @@ void DeliveryModuleImpl::releaseServiceDiscoveryPlugin()
 
 DeliveryModuleImpl::~DeliveryModuleImpl()
 {
+    if (unloadThread.joinable()) {
+        unloadThread.join();
+    }
+    // Nothing is left to release when the host called aboutToUnload().
     releaseNode();
+}
+
+LogosShutdown DeliveryModuleImpl::aboutToUnload()
+{
+    {
+        std::lock_guard<std::mutex> lock(createNodeMutex);
+        unloading = true;
+        if (deliveryCtx == nullptr) {
+            return LogosShutdown::Synchronous;
+        }
+    }
+    unloadThread = std::thread([this] {
+        {
+            std::lock_guard<std::mutex> lock(createNodeMutex);
+            releaseNode();
+        }
+        unloadFinished();
+    });
+    return LogosShutdown::Asynchronous;
 }
 
 std::shared_ptr<const RlnPresetEntry> DeliveryModuleImpl::rlnConfigSnapshot() const
@@ -890,6 +913,10 @@ StdLogosResult DeliveryModuleImpl::createNode(const std::string& cfg)
         fprintf(stderr, "DeliveryModuleImpl: createNode rejected - context already initialized\n");
         return {false, {}, "Context already initialized"};
     }
+    if (unloading) {
+        fprintf(stderr, "DeliveryModuleImpl: createNode rejected - module is unloading\n");
+        return {false, {}, "Module is unloading"};
+    }
 
     // Don't log cfg: it can carry sensitive config.
     fprintf(stderr, "DeliveryModuleImpl::createNode called\n");
@@ -1170,7 +1197,7 @@ void DeliveryModuleImpl::stopRlnBackend()
     joinRlnBringUp();
     const auto config = rlnConfigSnapshot();
     if (config->runsRln() && config->manageBackend && rlnBridge->enabled()) {
-        const std::string failure = rlnBridge->stopBackend();
+        const std::string failure = rlnBridge->stopBackend(unloading);
         if (!failure.empty()) {
             fprintf(stderr, "DeliveryModuleImpl: rln module stop failed: %s\n",
                     failure.c_str());
