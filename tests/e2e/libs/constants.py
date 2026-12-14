@@ -35,4 +35,4 @@ FLEET_PRESET = "logos.test"
 FLEET_REGISTRY_ID = "logos:testnet:e72240617cdefc92c4f7ec302bbc0127e74ea426ec5680fcea4ba3058071c834"
 FLEET_CONTENT_TOPIC_PREFIX = "/fleet-test/1/"
 # Autosharding maps FLEET_CONTENT_TOPIC_PREFIX to shard 6.
-FLEET_PUBSUB_TOPIC = "/waku/2/rs/2/6"
+FLEET_SHARD = "6"

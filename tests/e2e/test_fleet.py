@@ -7,7 +7,7 @@ import pytest
 
 from libs.constants import (
     FLEET_CONTENT_TOPIC_PREFIX,
-    FLEET_PUBSUB_TOPIC,
+    FLEET_SHARD,
     RLN_VALID_MESSAGES,
 )
 from libs.helpers import (
@@ -121,4 +121,4 @@ def test_lightpushed_message_reaches_relay_node(fleet_node_factory, fleet_member
         event = wait_for_event(events, "messageReceived", timeout=RECEIVED_TIMEOUT_S)
 
     assert (event_content_topic(event), event_payload(event)) == (content_topic, PAYLOAD.encode())
-    assert receiver.metric(RLN_VALID_MESSAGES, shard=FLEET_PUBSUB_TOPIC) >= 1
+    assert receiver.metric(RLN_VALID_MESSAGES, shard=FLEET_SHARD) >= 1
