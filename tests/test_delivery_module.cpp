@@ -2219,6 +2219,47 @@ LOGOS_TEST(rln_bridge_dispatches_registry_parameters) {
                     std::string("rln_bridge_transport"));
 }
 
+LOGOS_TEST(rln_bridge_dispatches_release_message_id) {
+    auto t = LogosTestContext("delivery_module");
+    BridgeFixture f;
+    LOGOS_ASSERT_EQ(f.bridge.enable(), std::string());
+
+    // The Mix plugin sends epoch and message id as JSON integers.
+    f.bridge.callMix(11, "release_message_id", R"(["reg","rln-id",170000000,3])");
+
+    const auto& call = rln_module_stub::lastRelease();
+    LOGOS_ASSERT_TRUE(call.called);
+    LOGOS_ASSERT_EQ(call.registryId, std::string("reg"));
+    LOGOS_ASSERT_EQ(call.rlnIdentifier, std::string("rln-id"));
+    LOGOS_ASSERT_EQ(call.epoch, static_cast<int64_t>(170000000));
+    LOGOS_ASSERT_EQ(call.messageId, static_cast<int64_t>(3));
+    LOGOS_ASSERT_EQ(delivery_test_rln::g_lastResponseReqId, static_cast<uint64_t>(11));
+    // The module's own reply (here the stub's transport failure), not the
+    // bridge's "unknown method".
+    const auto reply = nlohmann::json::parse(delivery_test_rln::g_lastResponseJson);
+    LOGOS_ASSERT_FALSE(reply["success"].get<bool>());
+    const auto inner = nlohmann::json::parse(reply["error"].get<std::string>());
+    LOGOS_ASSERT_EQ(inner["class"].get<std::string>(), std::string("transient"));
+}
+
+LOGOS_TEST(rln_bridge_refuses_release_message_id_without_integers) {
+    auto t = LogosTestContext("delivery_module");
+    BridgeFixture f;
+    LOGOS_ASSERT_EQ(f.bridge.enable(), std::string());
+
+    for (const char* args : {R"(["reg","rln-id","170000000",3])",
+                             R"(["reg","rln-id",170000000,-1.5])",
+                             R"(["reg","rln-id",18446744073709551615,3])",
+                             R"(["reg","rln-id",170000000])"}) {
+        f.bridge.callMix(12, "release_message_id", args);
+
+        LOGOS_ASSERT_FALSE(rln_module_stub::lastRelease().called);
+        const auto reply = nlohmann::json::parse(delivery_test_rln::g_lastResponseJson);
+        LOGOS_ASSERT_EQ(reply["error"]["class"].get<std::string>(),
+                        std::string("permanent"));
+    }
+}
+
 LOGOS_TEST(rln_bridge_provider_refusal_is_permanent) {
     auto t = LogosTestContext("delivery_module");
     BridgeFixture f;

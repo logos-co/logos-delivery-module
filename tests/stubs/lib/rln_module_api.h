@@ -21,6 +21,7 @@
 #ifndef __rln_module_api_stub__
 #define __rln_module_api_stub__
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <optional>
@@ -42,10 +43,27 @@ inline logos::CallError& stubError()
     return err;
 }
 
+// The arguments of the last release_message_id call, so a test can check
+// what the bridge forwarded.
+struct ReleaseCall {
+    bool called = false;
+    std::string registryId;
+    std::string rlnIdentifier;
+    int64_t epoch = -1;
+    int64_t messageId = -1;
+};
+
+inline ReleaseCall& lastRelease()
+{
+    static ReleaseCall call;
+    return call;
+}
+
 inline void resetStubError()
 {
     stubError() =
         logos::callErrorObjectUnavailable("rln_module", "stub: no host");
+    lastRelease() = ReleaseCall{};
 }
 
 } // namespace rln_module_stub
@@ -104,6 +122,17 @@ public:
         std::function<void(logos::AsyncResult<StdLogosResult>)> callback,
         int /*timeout_ms*/ = 0)
     {
+        answer(std::move(callback), StdLogosResult{});
+    }
+
+    void release_message_idAsyncResult(
+        const std::string& registryId, const std::string& rlnIdentifier,
+        int64_t epoch, int64_t messageId,
+        std::function<void(logos::AsyncResult<StdLogosResult>)> callback,
+        int /*timeout_ms*/ = 0)
+    {
+        rln_module_stub::lastRelease() =
+            rln_module_stub::ReleaseCall{true, registryId, rlnIdentifier, epoch, messageId};
         answer(std::move(callback), StdLogosResult{});
     }
 

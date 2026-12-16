@@ -2,6 +2,7 @@
 #include "rln_module_api.h" // generated from metadata.json#dependencies
 
 #include <nlohmann/json.hpp>
+#include <limits>
 #include <stdexcept>
 
 #include <liblogosdelivery_rln.h> // logosdelivery_rln_response
@@ -100,6 +101,7 @@ int RlnBridge::timeoutMsFor(Op op)
     case Op::Generate:
         return 90'000;
     case Op::Validate:
+    case Op::Release:
         return 10'000;
     case Op::Start:
     case Op::Stop:
@@ -125,6 +127,8 @@ const char* RlnBridge::opName(Op op)
         return "generate_proof";
     case Op::Validate:
         return "validate_proof";
+    case Op::Release:
+        return "release_message_id";
     }
     return "unknown";
 }
@@ -335,6 +339,22 @@ void RlnBridge::validateProof(uint64_t reqId, std::string registryId,
         timeoutMsFor(Op::Validate));
 }
 
+void RlnBridge::releaseMessageId(uint64_t reqId, std::string registryId,
+                                 std::string rlnIdentifier, int64_t epoch,
+                                 int64_t messageId)
+{
+    if (rejectIfNotEnabled(Op::Release, reqId)) {
+        return;
+    }
+    m_rlnModule->release_message_idAsyncResult(
+        registryId, rlnIdentifier, epoch, messageId,
+        [reqId](logos::AsyncResult<StdLogosResult> r) {
+            respond(reqId, r.ok() ? resultReply(Op::Release, r.value)
+                                  : callFail(Op::Release, r.error));
+        },
+        timeoutMsFor(Op::Release));
+}
+
 void RlnBridge::callMix(uint64_t reqId, const std::string& method, const std::string& args)
 {
     try {
@@ -360,6 +380,25 @@ void RlnBridge::callMix(uint64_t reqId, const std::string& method, const std::st
             }
             throw std::invalid_argument("expected timestamp");
         };
+        // The module's `int`. A non-negative JSON integer parses as unsigned,
+        // so take either form and refuse one past int64.
+        const auto integerAt = [&values](size_t index) {
+            if (index >= values.size()) {
+                throw std::invalid_argument("missing integer argument");
+            }
+            const json& v = values[index];
+            if (v.is_number_unsigned()) {
+                const uint64_t u = v.get<uint64_t>();
+                if (u > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
+                    throw std::invalid_argument("integer argument out of range");
+                }
+                return static_cast<int64_t>(u);
+            }
+            if (v.is_number_integer()) {
+                return v.get<int64_t>();
+            }
+            throw std::invalid_argument("expected integer argument");
+        };
 
         if (method == "get_membership_state" && values.size() == 2) {
             getMembershipState(reqId, textAt(0), textAt(1));
@@ -372,6 +411,8 @@ void RlnBridge::callMix(uint64_t reqId, const std::string& method, const std::st
         } else if (method == "validate_proof" && values.size() == 5) {
             validateProof(reqId, textAt(0), textAt(1), textAt(2), timestampAt(3),
                           values[4].is_string() ? textAt(4) : values[4].dump());
+        } else if (method == "release_message_id" && values.size() == 4) {
+            releaseMessageId(reqId, textAt(0), textAt(1), integerAt(2), integerAt(3));
         } else {
             throw std::invalid_argument("unknown method or invalid argument count");
         }
