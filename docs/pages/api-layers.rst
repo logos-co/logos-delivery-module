@@ -1,13 +1,11 @@
 API layers
 ==========
 
-logos-delivery is built in three layers. Each one adds guarantees on top of the
-one below, and you pick how far up the stack you want to work.
+logos-delivery is built in two layers. The messaging layer adds guarantees on
+top of the kernel, and you pick how far up the stack you want to work.
 
 .. code-block:: text
 
-   Reliable Channels     ordered, tracked delivery between participants
-        ▲
    Messaging API         publish and subscribe on a content topic
         ▲
    Kernel                the p2p protocols themselves
@@ -34,23 +32,11 @@ as it progresses, but nothing is retried or acknowledged for you.
 
 This is the stable surface, and the right layer for most applications.
 
-Reliable Channels
------------------
-
-A channel is a durable conversation between participants on a content topic.
-Sends are tracked to completion rather than fired and forgotten, and each
-participant is identified, so the layer can tell you when a message is fully
-delivered or has failed. Channel state persists, so a closed channel can be
-reopened where it left off.
-
-Also a stable surface. Use it when "did that actually arrive?" matters.
-
 What this module exposes
 ------------------------
 
-The **Messaging API** and **Reliable Channels** in full — creating and running
-a node, ``send`` / ``subscribe`` / ``unsubscribe``, and the ``channel*``
-methods, along with the events each of them reports.
+The **Messaging API** in full — creating and running a node, ``send`` /
+``subscribe`` / ``unsubscribe``, and the events each of them reports.
 
 From the **Kernel**, one method only: :doc:`storeQuery <api_reference>`, for
 reading historical messages back off a store node. It carries the Kernel
@@ -59,7 +45,7 @@ it.
 
 How much of the stack a node mounts is a configuration choice, made with
 ``entryLayer`` when you create the node. A kernel-only node can still answer
-``storeQuery``, report node info and serve metrics, but ``send``, ``subscribe``
-and the ``channel*`` methods will fail on it. See
+``storeQuery``, report node info and serve metrics, but ``send`` and
+``subscribe`` will fail on it. See
 :doc:`Architecture <architecture>` for what each setting mounts, and the
 :doc:`API reference <api_reference>` for the configuration grammar.

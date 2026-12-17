@@ -10,8 +10,8 @@
 //
 // Note on the event names below: they are the wire names of upstream's
 // per-event listener registry. The JSON "eventType" values actually delivered
-// to the event callback are the snake_case ones - "channel_message_received",
-// "channel_message_sent", "channel_message_error" and friends (see node_api.nim).
+// to the event callback are the snake_case ones - "message_received",
+// "connection_status_change" and friends (see node_api.nim).
 
 #pragma once
 #ifndef __liblogosdelivery__
@@ -61,7 +61,6 @@ extern "C"
   //   "mode": "Core" | "Edge"        (messaging role; defaults to "Core")
   //   "preset": "<network preset>"   (e.g. "twn")
   //   "messagingOverrides": { ... }  (per-field messaging config overrides)
-  //   "channelsOverrides": { ... }   (per-field reliable-channel overrides)
   // Override keys accept the config field name or its CLI switch name (e.g.
   // "clusterId" or "cluster-id"). Unknown keys are rejected.
   // Example: {"mode":"Core","messagingOverrides":{"cluster-id":42,"log-level":"INFO"}}
@@ -95,39 +94,13 @@ extern "C"
                                           LogosDeliveryReplyFn on_reply, void* user_data);
 
 
-  // --- Reliable Channels API (stable surface) ---
-
-  // Create a reliable channel. Replies with the channel id. Zero cipher
-  // callbacks and user data make an unencrypted channel.
-  int logosdelivery_ctx_channel_create(const LogosDeliveryCtx* ctx, const char* channelIdStr,
-                                       const char* contentTopicStr, const char* senderIdStr,
-                                       uint64_t encryptFn, uint64_t decryptFn,
-                                       uint64_t userData, LogosDeliveryReplyFn on_reply,
-                                       void* user_data);
-
-  // Replies "true" or "false"; an unknown channel id is not an error.
-  int logosdelivery_ctx_channel_exists(const LogosDeliveryCtx* ctx, const char* channelIdStr,
-                                       LogosDeliveryReplyFn on_reply, void* user_data);
-
-  // Send a message ({ "payload": <base64>, "ephemeral": <bool> }) on a reliable
-  // channel. Replies with a request ID.
-  int logosdelivery_ctx_channel_send(const LogosDeliveryCtx* ctx, const char* channelIdStr,
-                                     const char* messageJson, LogosDeliveryReplyFn on_reply,
-                                     void* user_data);
-
-  // Close a reliable channel: stops its SDS loops; persisted state survives, so
-  // re-creating the channel restores it.
-  int logosdelivery_ctx_channel_close(const LogosDeliveryCtx* ctx, const char* channelIdStr,
-                                      LogosDeliveryReplyFn on_reply, void* user_data);
-
   // --- Events ---
 
   // Events are delivered through a per-event listener registry: one callback
   // per event name. Names: "onMessageSent", "onMessageError",
   // "onMessagePropagated", "onMessageReceived", "onConnectionStatusChange",
-  // "onTopicHealthChange", "onConnectionChange", "onReceivedMessage",
-  // "onChannelMessageReceived" (payload base64-encoded), "onChannelMessageSent",
-  // "onChannelMessageError" and "onNodeError".
+  // "onTopicHealthChange", "onConnectionChange", "onReceivedMessage" and
+  // "onNodeError".
   //
   // Takes the raw context (LogosDeliveryCtx::ptr). Returns a non-zero listener
   // id (0 on an invalid context). The callback runs on a dedicated event thread
@@ -153,7 +126,7 @@ extern "C"
 
   // NOTE: the low-level kernel API (waku_*) lives in the separate, advanced
   // header liblogosdelivery_kernel.h. It is intentionally not declared here so
-  // this header only promises the stable Messaging / Reliable Channels surface.
+  // this header only promises the stable Messaging surface.
 
 #ifdef __cplusplus
 }

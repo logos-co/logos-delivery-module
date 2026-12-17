@@ -1,5 +1,5 @@
 """Two-daemon e2e: real message delivery between two delivery nodes peered
-directly via staticnodes (node A's container-routable multiaddr).
+directly via entryNodes (node A's container-routable multiaddr).
 
 Gate = the sender observes `messagePropagated` for its send — the signal proven
 by logos-delivery-interop-tests (relay-only, no store ⇒ no messageSent). The
@@ -38,7 +38,7 @@ pytestmark = pytest.mark.two_node
 
 
 def _peered_nodes(delivery_node_factory) -> tuple[DeliveryNode, DeliveryNode]:
-    """Node A, and node B dialing it through `staticnodes`, once A reports the connection."""
+    """Node A, and node B dialing it through `entryNodes`, once A reports the connection."""
     node_a = delivery_node_factory("A", make_delivery_config())
     with node_a.watch() as events:
         node_b = delivery_node_factory("B", make_delivery_config(static_peers=[node_multiaddr(node_a)]))
@@ -49,7 +49,7 @@ def _peered_nodes(delivery_node_factory) -> tuple[DeliveryNode, DeliveryNode]:
 def test_two_nodes_propagation(delivery_node_factory):
     """Gate: node A publishes; A observes messagePropagated for the hash send returned.
 
-    A is the dialee (B dialed it via staticnodes), mirroring interop S06 where the
+    A is the dialee (B dialed it via entryNodes), mirroring interop S06 where the
     sender is the node the peer connects to.
     """
     node_a, node_b = _peered_nodes(delivery_node_factory)

@@ -96,7 +96,7 @@ def make_delivery_config(
         "pluginKadDiscovery": plugin_kad_discovery,
     }
     if static_peers:
-        cfg["staticnodes"] = static_peers
+        cfg["entryNodes"] = static_peers
     if lightpush_node:
         cfg["lightpushnode"] = lightpush_node
     if enable_kad_discovery or plugin_kad_discovery:

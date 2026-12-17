@@ -37,13 +37,11 @@ interpret it.
 | `entryLayer` | What you get |
 | ------------ | ------------ |
 | `"kernel"` | Transport node only. |
-| `"messaging"` | Kernel plus the messaging client. |
-| `"channels"` | Kernel, messaging, and reliable channels. **The default.** |
+| `"messaging"` | Kernel plus the messaging client. **The default.** |
 
 The layer you pick determines which methods work. On a kernel-only node,
-`send`, `subscribe` and the `channel*` methods fail with "node has no messaging
-client" or "no reliable channel manager". `getNodeInfo`, `storeQuery` and
-metrics keep working.
+`send` and `subscribe` fail with "node has no messaging client". `getNodeInfo`,
+`storeQuery` and metrics keep working.
 
 The concrete configuration shapes — an app developer's full stack, a node
 operator's public service node, a self-hosted network — are documented with
