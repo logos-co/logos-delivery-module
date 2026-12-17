@@ -530,8 +530,8 @@ static std::string toLowerCopy(std::string s)
     return s;
 }
 
-// Without leading and trailing whitespace, as the library strips the values
-// it matches (entryLayer, mode).
+// Without leading and trailing whitespace, as the library strips the `mode`
+// value it matches.
 static std::string trimCopy(std::string s)
 {
     const auto isSpace = [](unsigned char c) { return std::isspace(c) != 0; };
@@ -540,10 +540,9 @@ static std::string trimCopy(std::string s)
     return s;
 }
 
-// Whether the config names the kernel entry: `entryLayer` (key matched
-// without regard to case), its value trimmed and lower-cased as the library
-// reads it.
-static bool isKernelEntry(const nlohmann::json& cfgObj);
+// Whether the config is kernel-only: it has a top-level `kernelConf` (key
+// matched without regard to case), as the library reads it.
+static bool isKernelOnly(const nlohmann::json& cfgObj);
 
 // Case-insensitive key lookup, matching keys the same way as the upstream
 // conf parser. Returns the key as spelled in the config.
@@ -565,19 +564,17 @@ static bool isFlatShape(const nlohmann::json& cfgObj)
 {
     for (const auto& entry : cfgObj.items()) {
         const std::string key = toLowerCopy(entry.key());
-        if (key != "entrylayer" && key != "mode" && key != "preset"
-            && key != "kernelconf" && key != "messagingoverrides") {
+        if (key != "mode" && key != "preset" && key != "kernelconf"
+            && key != "messagingoverrides") {
             return true;
         }
     }
     return false;
 }
 
-static bool isKernelEntry(const nlohmann::json& cfgObj)
+static bool isKernelOnly(const nlohmann::json& cfgObj)
 {
-    const auto entryLayerKey = findKey(cfgObj, {"entrylayer"});
-    return entryLayerKey && cfgObj[*entryLayerKey].is_string()
-        && toLowerCopy(trimCopy(cfgObj[*entryLayerKey].get<std::string>())) == "kernel";
+    return findKey(cfgObj, {"kernelconf"}).has_value();
 }
 
 RlnMode configMode(const nlohmann::json& cfg)
@@ -585,8 +582,8 @@ RlnMode configMode(const nlohmann::json& cfg)
     if (!cfg.is_object()) {
         return RlnMode::Core;
     }
-    // The library reads no mode on the kernel entry.
-    if (isKernelEntry(cfg)) {
+    // A kernel-only node has no mode.
+    if (isKernelOnly(cfg)) {
         return RlnMode::Core;
     }
     const auto modeKey = findKey(cfg, {"mode"});
@@ -640,8 +637,8 @@ static bool libraryPresetRunsMix(const std::string& preset)
 // (api/conf/logos_delivery_conf.nim): `mix: true` mounts it whatever the
 // anonymity level, a level of None included; otherwise a level above None
 // turns it on and None leaves it off; without a level, `mix` decides; without
-// either, the network preset (libraryPresetRunsMix). The kernel entry reads no
-// level.
+// either, the network preset (libraryPresetRunsMix). A kernel-only node reads
+// no level.
 bool mixIsOn(const nlohmann::json& cfgObj, const std::string& preset)
 {
     if (!cfgObj.is_object()) {
@@ -653,7 +650,7 @@ bool mixIsOn(const nlohmann::json& cfgObj, const std::string& preset)
     if (mixSet && mix->get<bool>()) {
         return true;
     }
-    if (!isKernelEntry(cfgObj)) {
+    if (!isKernelOnly(cfgObj)) {
         if (const auto level = lastValue(layers, {"anonymitylevel", "anonymity-level"});
             level && level->is_string()) {
             return toLowerCopy(level->get<std::string>()) != "none";
@@ -832,14 +829,9 @@ static std::optional<std::string> applyConfigDefaults(const std::string& cfg,
 #endif
     if (!persistencePath.empty() || disableRlnValidation || mixRegistry || pluginKad) {
         nlohmann::json* target = &cfgObj;
-        const bool kernelEntry = isKernelEntry(cfgObj);
-        if (auto kernelConfKey = findKey(cfgObj, {"kernelconf"});
-            kernelConfKey && cfgObj[*kernelConfKey].is_object()) {
-            target = &cfgObj[*kernelConfKey];
-        } else if (kernelEntry) {
-            // Kernel entry without a kernelConf object: leave the config
-            // untouched for the parser to reject.
-            target = nullptr;
+        if (auto kernelConfKey = findKey(cfgObj, {"kernelconf"})) {
+            // A kernelConf that is not an object is left for the parser to reject.
+            target = cfgObj[*kernelConfKey].is_object() ? &cfgObj[*kernelConfKey] : nullptr;
         } else if (!isFlatShape(cfgObj)) {
             auto overridesKey = findKey(cfgObj, {"messagingoverrides"});
             if (!overridesKey) {

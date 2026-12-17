@@ -250,9 +250,9 @@ written. The keys go where the config shape takes node keys:
 |---|---|
 | flat (bare node keys at the top level) | the top level |
 | layered (`mode`, `preset`, `messagingOverrides`) | `messagingOverrides` |
-| kernel entry (`entryLayer: "kernel"`) | `kernelConf` |
+| kernel-only (`kernelConf`) | `kernelConf` |
 
-The kernel entry reads no anonymity level: there `mix` in `kernelConf`, else
+A kernel-only node reads no anonymity level: there `mix` in `kernelConf`, else
 the network preset, decides. A config that leaves Mix off gets none of the keys
 and the node takes no mix membership. On a preset that runs RLN with a managed
 backend, a `mix-rln-registry-id` set in the node config (in any layer, also
@@ -295,7 +295,7 @@ entry says so under `modes`:
 
 The mode is the `createNode` config's top-level `mode`, read as the library
 reads it: `Core` or `Edge` in any letter case, `Core` when absent, and always
-`Core` with `entryLayer` `kernel`, where the library reads no mode.
+`Core` for a kernel-only config, where the library reads no mode.
 
 `modes` has the keys `edge` and/or `core` (any letter case). A mode may set
 only these:
