@@ -380,8 +380,7 @@ void RlnBridge::callMix(uint64_t reqId, const std::string& method, const std::st
             }
             throw std::invalid_argument("expected timestamp");
         };
-        // The module's `int`. A non-negative JSON integer parses as unsigned,
-        // so take either form and refuse one past int64.
+        // Non-negative JSON integers parse as unsigned.
         const auto integerAt = [&values](size_t index) {
             if (index >= values.size()) {
                 throw std::invalid_argument("missing integer argument");

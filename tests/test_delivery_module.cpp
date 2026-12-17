@@ -2224,7 +2224,6 @@ LOGOS_TEST(rln_bridge_dispatches_release_message_id) {
     BridgeFixture f;
     LOGOS_ASSERT_EQ(f.bridge.enable(), std::string());
 
-    // The Mix plugin sends epoch and message id as JSON integers.
     f.bridge.callMix(11, "release_message_id", R"(["reg","rln-id",170000000,3])");
 
     const auto& call = rln_module_stub::lastRelease();
@@ -2234,8 +2233,6 @@ LOGOS_TEST(rln_bridge_dispatches_release_message_id) {
     LOGOS_ASSERT_EQ(call.epoch, static_cast<int64_t>(170000000));
     LOGOS_ASSERT_EQ(call.messageId, static_cast<int64_t>(3));
     LOGOS_ASSERT_EQ(delivery_test_rln::g_lastResponseReqId, static_cast<uint64_t>(11));
-    // The module's own reply (here the stub's transport failure), not the
-    // bridge's "unknown method".
     const auto reply = nlohmann::json::parse(delivery_test_rln::g_lastResponseJson);
     LOGOS_ASSERT_FALSE(reply["success"].get<bool>());
     const auto inner = nlohmann::json::parse(reply["error"].get<std::string>());

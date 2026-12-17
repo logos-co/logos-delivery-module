@@ -43,8 +43,7 @@ inline logos::CallError& stubError()
     return err;
 }
 
-// The arguments of the last release_message_id call, so a test can check
-// what the bridge forwarded.
+// Arguments of the last release_message_id call.
 struct ReleaseCall {
     bool called = false;
     std::string registryId;

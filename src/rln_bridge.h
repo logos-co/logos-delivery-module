@@ -86,8 +86,6 @@ public:
     void generateProof(uint64_t reqId, std::string registryId,
                        std::string rlnIdentifier, std::string signalHex,
                        uint64_t timestamp);
-    // Hands back a message id that generate_proof reserved for a packet that
-    // never left the node. The module checks the epoch and the id itself.
     void releaseMessageId(uint64_t reqId, std::string registryId,
                           std::string rlnIdentifier, int64_t epoch,
                           int64_t messageId);
