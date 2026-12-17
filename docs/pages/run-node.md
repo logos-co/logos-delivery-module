@@ -284,8 +284,7 @@ path directly (`@conf/logos-test.json`). The prebuilt-binaries path above
 writes the same config inline, plus `nat`. Edit it and re-run the boot steps
 to change settings.
 
-Keep extra keys inside `messagingOverrides` / `channelsOverrides` /
-`kernelConf` — a bare top-level key (even `logLevel`) switches parsing to the
+Keep extra keys inside `messagingOverrides` / `kernelConf` — a bare top-level key (even `logLevel`) switches parsing to the
 legacy flat shape. Unpinned listening ports are OS-assigned; the config pins
 the p2p ports to match the Docker port mappings.
 

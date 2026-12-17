@@ -5063,17 +5063,17 @@
         "zerokit": "zerokit"
       },
       "locked": {
-        "lastModified": 1797006052,
-        "narHash": "sha256-fAJ1e0NMuWPf1Y/gL57Mzt61S4O37IlVEFwLCFbfOuw=",
+        "lastModified": 1797487507,
+        "narHash": "sha256-cvQxDYBl6wGPqxeZSkplfs/P1q6n4Xm5w91o6E0d9zg=",
         "ref": "refs/heads/master",
-        "rev": "7c442339141a5e8b4a058e440812bcec3806b55a",
-        "revCount": 2892,
+        "rev": "088ca7e5559dbdf88da77a4da64a19a43fdedb20",
+        "revCount": 2909,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/logos-messaging/logos-delivery"
       },
       "original": {
-        "rev": "7c442339141a5e8b4a058e440812bcec3806b55a",
+        "rev": "088ca7e5559dbdf88da77a4da64a19a43fdedb20",
         "submodules": true,
         "type": "git",
         "url": "https://github.com/logos-messaging/logos-delivery"
@@ -52331,11 +52331,11 @@
         "logos-module-builder": "logos-module-builder_12"
       },
       "locked": {
-        "lastModified": 1796072229,
-        "narHash": "sha256-PPQEXR2n71Twi0SnI6ivLoM2mzHPpjYqHWzJLAbc52s=",
+        "lastModified": 1796674555,
+        "narHash": "sha256-rFuzWXLbHNSvquZ/NjBfdNyzEDh7Byaf4LiCh8Uhqi8=",
         "owner": "logos-co",
         "repo": "logos-membership-allocation-client-module",
-        "rev": "e9cef12455b577088a485142e41e65a564047f15",
+        "rev": "d6225c9e5ad7d5f3967b0af78ac79d69d3d3c50c",
         "type": "github"
       },
       "original": {
@@ -81651,17 +81651,17 @@
         "rln_lez_module": "rln_lez_module"
       },
       "locked": {
-        "lastModified": 1796077883,
-        "narHash": "sha256-zBSO9G5+lcoeJB/8nXcHHtXlS1M084bXNjg7x3yVY+g=",
+        "lastModified": 1797196161,
+        "narHash": "sha256-BIfnDmktIu7qLxo13lbfYdlIaF8LnUthyNK+BoCBCLY=",
         "owner": "logos-co",
         "repo": "logos-rln-module",
-        "rev": "3ecb3ee35697700d90d9b1d004cfd5c2e2064358",
+        "rev": "8eea90c292f65417793c2db83f72ba3ec49724b9",
         "type": "github"
       },
       "original": {
         "owner": "logos-co",
         "repo": "logos-rln-module",
-        "rev": "3ecb3ee35697700d90d9b1d004cfd5c2e2064358",
+        "rev": "8eea90c292f65417793c2db83f72ba3ec49724b9",
         "type": "github"
       }
     },

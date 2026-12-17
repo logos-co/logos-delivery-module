@@ -13,7 +13,7 @@
 //
 // EVERY call rides the generated typed client. Request ops
 // (get_membership_state, get_registry_parameters, get_epoch_quota,
-// generate_proof, validate_proof) use its `<name>AsyncResult` twins: one call
+// generate_proof, validate_proof, release_message_id) use its `<name>AsyncResult` twins: one call
 // that returns immediately, with the
 // reply arriving on the client's completion callback and carrying the
 // CallError that says whether there is a reply at all. Lifecycle (start, stop)
@@ -86,6 +86,9 @@ public:
     void generateProof(uint64_t reqId, std::string registryId,
                        std::string rlnIdentifier, std::string signalHex,
                        uint64_t timestamp);
+    void releaseMessageId(uint64_t reqId, std::string registryId,
+                          std::string rlnIdentifier, int64_t epoch,
+                          int64_t messageId);
     void callMix(uint64_t reqId, const std::string& method, const std::string& args);
 
     void validateProof(uint64_t reqId, std::string registryId,
@@ -94,10 +97,10 @@ public:
 
 private:
     enum class Op {
-        Start, Stop, GetState, GetParameters, GetQuota, Generate, Validate
+        Start, Stop, GetState, GetParameters, GetQuota, Generate, Validate, Release
     };
 
-    // get_membership_state is the module's one tstr method; the other six
+    // get_membership_state is the module's one tstr method; the other seven
     // answer the result envelope. The two dialects fail differently, which is
     // the only reason the bridge tracks which op it is serving.
     static bool isTstrOp(Op op);

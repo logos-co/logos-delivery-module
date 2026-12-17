@@ -596,100 +596,6 @@ LOGOS_TEST(storeQuery_returns_response_json) {
     delete impl;
 }
 
-// channelCreate
-
-LOGOS_TEST(channelCreate_fails_without_createNode) {
-    auto t = LogosTestContext("delivery_module");
-    DeliveryModuleImpl impl;
-    LOGOS_ASSERT_FALSE(impl.channelCreate("chan-1", "/test/1/delivery/proto", "sender-1").success);
-    LOGOS_ASSERT_FALSE(t.cFunctionCalled("logosdelivery_ctx_channel_create"));
-}
-
-LOGOS_TEST(channelCreate_returns_channel_id) {
-    auto t = LogosTestContext("delivery_module");
-    auto* impl = createInitializedImpl(t);
-
-    t.mockCFunction("logosdelivery_ctx_channel_create").returns("chan-1");
-    StdLogosResult result = impl->channelCreate("chan-1", "/test/1/delivery/proto", "sender-1");
-
-    LOGOS_ASSERT_TRUE(result.success);
-    LOGOS_ASSERT_EQ(result.value.get<std::string>(), std::string("chan-1"));
-    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_channel_create"), 1);
-
-    delete impl;
-}
-
-// channelExists
-
-LOGOS_TEST(channelExists_fails_without_createNode) {
-    auto t = LogosTestContext("delivery_module");
-    DeliveryModuleImpl impl;
-    LOGOS_ASSERT_FALSE(impl.channelExists("chan-1").success);
-}
-
-LOGOS_TEST(channelExists_passes_through_true_and_false) {
-    auto t = LogosTestContext("delivery_module");
-    auto* impl = createInitializedImpl(t);
-
-    // The FFI returns "true"/"false" verbatim; an unknown id is not an error.
-    t.mockCFunction("logosdelivery_ctx_channel_exists").returns("true");
-    StdLogosResult existing = impl->channelExists("chan-1");
-    LOGOS_ASSERT_TRUE(existing.success);
-    LOGOS_ASSERT_EQ(existing.value.get<std::string>(), std::string("true"));
-
-    t.mockCFunction("logosdelivery_ctx_channel_exists").returns("false");
-    StdLogosResult missing = impl->channelExists("no-such-chan");
-    LOGOS_ASSERT_TRUE(missing.success);
-    LOGOS_ASSERT_EQ(missing.value.get<std::string>(), std::string("false"));
-
-    LOGOS_ASSERT_EQ(t.cFunctionCallCount("logosdelivery_ctx_channel_exists"), 2);
-
-    delete impl;
-}
-
-// channelSend
-
-LOGOS_TEST(channelSend_fails_without_createNode) {
-    auto t = LogosTestContext("delivery_module");
-    DeliveryModuleImpl impl;
-
-    std::vector<uint8_t> payload{'h','e','l','l','o'};
-    LOGOS_ASSERT_FALSE(impl.channelSend("chan-1", payload).success);
-}
-
-LOGOS_TEST(channelSend_succeeds_and_returns_request_id) {
-    auto t = LogosTestContext("delivery_module");
-    auto* impl = createInitializedImpl(t);
-
-    t.mockCFunction("logosdelivery_ctx_channel_send").returns("req-id-chan-42");
-    std::vector<uint8_t> payload{'h','e','l','l','o',' ','c','h','a','n'};
-    StdLogosResult result = impl->channelSend("chan-1", payload);
-
-    LOGOS_ASSERT_TRUE(result.success);
-    LOGOS_ASSERT_EQ(result.value.get<std::string>(), std::string("req-id-chan-42"));
-    LOGOS_ASSERT(t.cFunctionCalled("logosdelivery_ctx_channel_send"));
-
-    delete impl;
-}
-
-// channelClose
-
-LOGOS_TEST(channelClose_fails_without_createNode) {
-    auto t = LogosTestContext("delivery_module");
-    DeliveryModuleImpl impl;
-    LOGOS_ASSERT_FALSE(impl.channelClose("chan-1").success);
-}
-
-LOGOS_TEST(channelClose_succeeds_with_context) {
-    auto t = LogosTestContext("delivery_module");
-    auto* impl = createInitializedImpl(t);
-
-    LOGOS_ASSERT_TRUE(impl->channelClose("chan-1").success);
-    LOGOS_ASSERT(t.cFunctionCalled("logosdelivery_ctx_channel_close"));
-
-    delete impl;
-}
-
 // getAvailableNodeInfoIDs
 
 LOGOS_TEST(getAvailableNodeInfoIDs_returns_mocked_string) {
@@ -2311,6 +2217,44 @@ LOGOS_TEST(rln_bridge_dispatches_registry_parameters) {
     LOGOS_ASSERT_EQ(inner["class"].get<std::string>(), std::string("transient"));
     LOGOS_ASSERT_EQ(inner["kind"].get<std::string>(),
                     std::string("rln_bridge_transport"));
+}
+
+LOGOS_TEST(rln_bridge_dispatches_release_message_id) {
+    auto t = LogosTestContext("delivery_module");
+    BridgeFixture f;
+    LOGOS_ASSERT_EQ(f.bridge.enable(), std::string());
+
+    f.bridge.callMix(11, "release_message_id", R"(["reg","rln-id",170000000,3])");
+
+    const auto& call = rln_module_stub::lastRelease();
+    LOGOS_ASSERT_TRUE(call.called);
+    LOGOS_ASSERT_EQ(call.registryId, std::string("reg"));
+    LOGOS_ASSERT_EQ(call.rlnIdentifier, std::string("rln-id"));
+    LOGOS_ASSERT_EQ(call.epoch, static_cast<int64_t>(170000000));
+    LOGOS_ASSERT_EQ(call.messageId, static_cast<int64_t>(3));
+    LOGOS_ASSERT_EQ(delivery_test_rln::g_lastResponseReqId, static_cast<uint64_t>(11));
+    const auto reply = nlohmann::json::parse(delivery_test_rln::g_lastResponseJson);
+    LOGOS_ASSERT_FALSE(reply["success"].get<bool>());
+    const auto inner = nlohmann::json::parse(reply["error"].get<std::string>());
+    LOGOS_ASSERT_EQ(inner["class"].get<std::string>(), std::string("transient"));
+}
+
+LOGOS_TEST(rln_bridge_refuses_release_message_id_without_integers) {
+    auto t = LogosTestContext("delivery_module");
+    BridgeFixture f;
+    LOGOS_ASSERT_EQ(f.bridge.enable(), std::string());
+
+    for (const char* args : {R"(["reg","rln-id","170000000",3])",
+                             R"(["reg","rln-id",170000000,-1.5])",
+                             R"(["reg","rln-id",18446744073709551615,3])",
+                             R"(["reg","rln-id",170000000])"}) {
+        f.bridge.callMix(12, "release_message_id", args);
+
+        LOGOS_ASSERT_FALSE(rln_module_stub::lastRelease().called);
+        const auto reply = nlohmann::json::parse(delivery_test_rln::g_lastResponseJson);
+        LOGOS_ASSERT_EQ(reply["error"]["class"].get<std::string>(),
+                        std::string("permanent"));
+    }
 }
 
 LOGOS_TEST(rln_bridge_provider_refusal_is_permanent) {

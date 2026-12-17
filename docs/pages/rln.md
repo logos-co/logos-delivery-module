@@ -330,10 +330,10 @@ documents its env knobs.
 
 The library gives each request a budget before synthesizing a TRANSIENT
 failure itself: 100 s for `get_membership_state` and `generate_proof`, 15 s
-for `get_epoch_quota` and `validate_proof`. Each request op is one
+for `get_epoch_quota`, `validate_proof` and `release_message_id`. Each request op is one
 `<name>AsyncResult` call on the generated client carrying its own deadline —
 90 s for `get_membership_state`, `generate_proof` and `get_epoch_quota`,
-10 s for `validate_proof` — and the reply arrives on the client's completion
+10 s for `validate_proof` and `release_message_id` — and the reply arrives on the client's completion
 callback. The bridge's `get_epoch_quota` deadline is longer than the
 library's budget for it: a quota answer slower than 15 s arrives after the
 library has given up. `start` and `stop` are

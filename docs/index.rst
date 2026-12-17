@@ -19,8 +19,8 @@ a peer-to-peer network, without running a server of its own. It is a Logos Core
 ``core`` module: it wraps
 `liblogosdelivery <https://github.com/logos-messaging/logos-delivery>`_ and
 exposes it to the rest of the runtime, so any other module — or a UI — can
-publish to a topic, subscribe to one, or open a reliable channel by calling
-methods on ``delivery_module``.
+publish to a topic or subscribe to one by calling methods on
+``delivery_module``.
 
 Using the API
 -------------
