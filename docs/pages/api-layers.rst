@@ -43,8 +43,8 @@ reading historical messages back off a store node. It carries the Kernel
 warning above — its JSON contract follows the kernel API and can change with
 it.
 
-How much of the stack a node mounts is a configuration choice, made with
-``entryLayer`` when you create the node. A kernel-only node can still answer
+How much of the stack a node mounts is a configuration choice: a config that
+holds only ``kernelConf`` mounts the kernel alone. A kernel-only node can still answer
 ``storeQuery``, report node info and serve metrics, but ``send`` and
 ``subscribe`` will fail on it. See
 :doc:`Architecture <architecture>` for what each setting mounts, and the

@@ -23,7 +23,7 @@ class RlnBridge;
 std::string rlnBackendStartConfig(const RlnPresetEntry& preset, RlnMode mode);
 
 // The config's `mode` as the library reads it (trimmed, any case): Core when
-// absent, unknown, or `entryLayer` is "kernel".
+// absent, unknown, or the config is kernel-only (has `kernelConf`).
 RlnMode configMode(const nlohmann::json& cfg);
 
 // Whether the createNode config `cfg` on network preset `preset` mounts Mix,
@@ -82,13 +82,13 @@ public:
      *
      * The JSON passes through to logos-delivery verbatim; `parseLogosDeliveryConf`
      * (https://github.com/logos-messaging/logos-delivery) owns the grammar.
-     * `entryLayer` selects how much of the stack is mounted:
-     * - `"kernel"` — transport node only
-     * - `"messaging"` — kernel + messaging client (default)
+     * The shape selects how much of the stack is mounted: a top-level
+     * `kernelConf` mounts the transport node only; otherwise the node runs the
+     * kernel plus the messaging client.
      *
      * Three typical shapes:
      *
-     * **App developer** — full stack (default `entryLayer`). `preset` picks the
+     * **App developer** — kernel + messaging client. `preset` picks the
      * network (`"logos.test"`, `"logos.dev"`, `"twn"`), `mode` picks the protocol
      * flags (`"Core"` = relay node, `"Edge"` = light node). An optional
      * `messagingOverrides` object overrides the messaging defaults:
@@ -116,12 +116,11 @@ public:
      * `nat` selects public-address discovery — `"any"` (default), `"none"`,
      * `"upnp"`, `"pmp"` or `"extip:<IP>"`.
      *
-     * **Node operator** — kernel-only service node on a public network. `mode`
-     * is not applied on this layer, so protocol flags are set explicitly in
-     * `kernelConf`:
+     * **Node operator** — kernel-only service node on a public network.
+     * `kernelConf` must be the only top-level key: `preset` goes inside it, a
+     * `mode` is rejected, and protocol flags are set explicitly:
      * @code{.json}
      * {
-     *   "entryLayer": "kernel",
      *   "kernelConf": { "preset": "logos.test", "relay": true }
      * }
      * @endcode
@@ -130,7 +129,6 @@ public:
      * `kernelConf` is a raw `WakuNodeConf` used as-is:
      * @code{.json}
      * {
-     *   "entryLayer": "kernel",
      *   "kernelConf": { "clusterId": 42, "relay": true, "entryNodes": ["/dns4/…"] }
      * }
      * @endcode

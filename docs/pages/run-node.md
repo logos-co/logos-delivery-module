@@ -284,14 +284,14 @@ path directly (`@conf/logos-test.json`). The prebuilt-binaries path above
 writes the same config inline, plus `nat`. Edit it and re-run the boot steps
 to change settings.
 
-Keep extra keys inside `messagingOverrides` / `kernelConf` — a bare top-level key (even `logLevel`) switches parsing to the
+Keep extra keys inside `messagingOverrides` — a bare top-level key (even `logLevel`) switches parsing to the
 legacy flat shape. Unpinned listening ports are OS-assigned; the config pins
 the p2p ports to match the Docker port mappings.
 
 For the dev network, use [`conf/logos-dev.json`](../../conf/logos-dev.json)
 (preset `logos.dev`) — see
 [`networks.md`](./networks.md) for how the two differ. The full config
-grammar, including kernel-only nodes (`"entryLayer": "kernel"`), is
+grammar, including kernel-only nodes (a config holding only `kernelConf`), is
 documented in the [API reference](api_reference.rst).
 
 The node's local state goes to the runtime's per-instance persistence

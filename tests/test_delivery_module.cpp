@@ -1379,11 +1379,9 @@ LOGOS_TEST(configMode_reads_the_mode_as_the_library_does) {
     LOGOS_ASSERT_TRUE(mode(R"({"mode":"Edge"})") == RlnMode::Edge);
     LOGOS_ASSERT_TRUE(mode(R"({"mode":" edge "})") == RlnMode::Edge);
     LOGOS_ASSERT_TRUE(mode(R"({"MODE":"EDGE","preset":"logos.test"})") == RlnMode::Edge);
-    // The kernel entry reads no mode.
-    LOGOS_ASSERT_TRUE(mode(R"({"entryLayer":"kernel","mode":"Edge","kernelConf":{}})") == RlnMode::Core);
-    // The library strips and lower-cases entryLayer.
-    LOGOS_ASSERT_TRUE(mode(R"({"EntryLayer":"\tKERNEL\n","mode":"Edge","kernelConf":{}})") == RlnMode::Core);
-    LOGOS_ASSERT_TRUE(mode(R"({"entryLayer":"messaging","mode":"Edge"})") == RlnMode::Edge);
+    // A kernel-only config has no mode.
+    LOGOS_ASSERT_TRUE(mode(R"({"mode":"Edge","kernelConf":{}})") == RlnMode::Core);
+    LOGOS_ASSERT_TRUE(mode(R"({"mode":"Edge","KernelConf":{}})") == RlnMode::Core);
     // Not a string, not a mode, not at the top level, not an object.
     LOGOS_ASSERT_TRUE(mode(R"({"mode":1})") == RlnMode::Core);
     LOGOS_ASSERT_TRUE(mode(R"({"mode":"light"})") == RlnMode::Core);
@@ -1735,7 +1733,7 @@ LOGOS_TEST(rlnState_reports_the_mode_and_the_rates_asked) {
 // the preset's mix keys too: at the top level of a flat config, in
 // messagingOverrides for a layered one, which is where that shape carries the
 // level. Without a level the network preset decides (logos.test runs Mix).
-// The kernel entry reads no level: there `mix` in kernelConf, else the preset,
+// A kernel-only node reads no level: there `mix` in kernelConf, else the preset,
 // turns the keys on.
 LOGOS_TEST(a_mix_preset_supplies_the_mix_keys_for_an_anonymity_level) {
     auto t = LogosTestContext("delivery_module");
@@ -1809,11 +1807,11 @@ LOGOS_TEST(a_mix_preset_supplies_the_mix_keys_for_an_anonymity_level) {
         delivery_test_rln::resetRlnMockState();
     }
 
-    // Kernel entry: the keys go to kernelConf, for `mix: true` there.
+    // Kernel-only: the keys go to kernelConf, for `mix: true` there.
     {
         DeliveryModuleImpl impl;
         LOGOS_ASSERT_TRUE(impl.createNode(
-            R"({"entryLayer":"kernel","preset":"logos.test","kernelConf":{"logLevel":"INFO","mix":true}})")
+            R"({"preset":"logos.test","kernelConf":{"logLevel":"INFO","mix":true}})")
             .success);
         auto libCfg = nlohmann::json::parse(delivery_test_rln::g_lastCreateConfigJson);
         LOGOS_ASSERT_TRUE(hasNoMixKeys(libCfg));
@@ -1825,7 +1823,7 @@ LOGOS_TEST(a_mix_preset_supplies_the_mix_keys_for_an_anonymity_level) {
     {
         DeliveryModuleImpl impl;
         LOGOS_ASSERT_TRUE(impl.createNode(
-            R"({"entryLayer":"kernel","preset":"logos.test","kernelConf":{"logLevel":"INFO","mix":false}})")
+            R"({"preset":"logos.test","kernelConf":{"logLevel":"INFO","mix":false}})")
             .success);
         auto libCfg = nlohmann::json::parse(delivery_test_rln::g_lastCreateConfigJson);
         LOGOS_ASSERT_TRUE(hasNoMixKeys(libCfg["kernelConf"]));
@@ -2405,7 +2403,7 @@ LOGOS_TEST(mixIsOn_follows_the_library_rule) {
     LOGOS_ASSERT_FALSE(on(R"({"mix":false})", "logos.dev"));
     LOGOS_ASSERT_FALSE(on(R"({"messagingOverrides":{"mix":false}})", "logos.dev"));
     LOGOS_ASSERT_TRUE(on(R"({"messagingOverrides":{"mix":true}})", ""));
-    LOGOS_ASSERT_TRUE(on(R"({"entryLayer":"kernel","kernelConf":{"mix":true}})", ""));
+    LOGOS_ASSERT_TRUE(on(R"({"kernelConf":{"mix":true}})", ""));
     // The level.
     LOGOS_ASSERT_FALSE(on(R"({"messagingOverrides":{"anonymityLevel":"None"}})", "logos.dev"));
     LOGOS_ASSERT_TRUE(on(R"({"messagingOverrides":{"anonymity-level":"Preferred"}})", ""));
@@ -2415,8 +2413,8 @@ LOGOS_TEST(mixIsOn_follows_the_library_rule) {
     LOGOS_ASSERT_TRUE(on(R"({"messagingOverrides":{"mix":true,"anonymityLevel":"None"}})", ""));
     LOGOS_ASSERT_TRUE(
         on(R"({"messagingOverrides":{"mix":true,"anonymityLevel":"None"}})", "logos.dev"));
-    // The kernel entry reads no level.
-    LOGOS_ASSERT_FALSE(on(R"({"entryLayer":"kernel","anonymityLevel":"Required"})", ""));
+    // A kernel-only node reads no level.
+    LOGOS_ASSERT_FALSE(on(R"({"kernelConf":{"anonymityLevel":"Required"}})", ""));
 }
 
 LOGOS_TEST(relayRlnIsOn_drops_relay_rln_on_the_callers_word) {

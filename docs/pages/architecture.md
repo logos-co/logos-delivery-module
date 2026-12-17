@@ -32,14 +32,14 @@ interpret it.
 
 ## What a node mounts
 
-`createNode`'s `entryLayer` decides how much of the stack comes up:
+The shape of the `createNode` config decides how much of the stack comes up:
 
-| `entryLayer` | What you get |
-| ------------ | ------------ |
-| `"kernel"` | Transport node only. |
-| `"messaging"` | Kernel plus the messaging client. **The default.** |
+| Config | What you get |
+| ------ | ------------ |
+| only a `kernelConf` object | Transport node only. |
+| anything else | Kernel plus the messaging client. |
 
-The layer you pick determines which methods work. On a kernel-only node,
+The layer you get determines which methods work. On a kernel-only node,
 `send` and `subscribe` fail with "node has no messaging client". `getNodeInfo`,
 `storeQuery` and metrics keep working.
 
