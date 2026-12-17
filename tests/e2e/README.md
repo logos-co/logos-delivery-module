@@ -11,14 +11,14 @@ boundary, which the C++ tests can't.
 ## Architecture
 
 Two `delivery_module` daemons in a shared docker network, peered **directly** via
-`staticnodes` — no bootstrap node. Node A starts first; node B is configured with
+`entryNodes` — no bootstrap node. Node A starts first; node B is configured with
 A's container-routable multiaddr and dials it; gossipsub/relay handles the rest.
 
 ```
 docker network "logosdelivery-e2e-<uuid>"  (one /24 of 172.31.0.0/16 per xdist worker)
   ┌────────────────────────────┐        ┌────────────────────────────┐
   │ logosctl-a  (node A)        │◀──────▶│ logosctl-b  (node B)        │
-  │ relay, cluster 198, shard 0 │ relay  │ staticnodes=[A multiaddr]   │
+  │ relay, cluster 198, shard 0 │ relay  │ entryNodes=[A multiaddr]    │
   └────────────────────────────┘        └────────────────────────────┘
 ```
 
@@ -132,7 +132,7 @@ that it holds the message, and the store test waits for it.
 (`enableKadDiscovery`). Each test starts a daemon running only `libp2p_module` as the DHT
 bootstrap and names it in its nodes' `kadBootstrapNodes`; loading `delivery_module` loads
 the installed `libp2p_module` with it. The second node of a test finds the first through
-the bootstrap, without `staticnodes`. `delivery_module` reports nothing about discovery, so
+the bootstrap, without `entryNodes`. `delivery_module` reports nothing about discovery, so
 the tests read adverts with `libp2p_module`'s `discoLookup`.
 
 ## Prerequisites
@@ -234,9 +234,9 @@ Node configs are built by `libs/helpers.make_delivery_config()` and follow the
 | `relay` | `true` | gossipsub relay path under test |
 | `clusterId` | `198` | isolated test cluster (interop's `DEFAULT_CLUSTER_ID`) |
 | `numShardsInNetwork` | `1` | single shard → every content topic maps to shard 0 |
-| `discv5Discovery` | `false` | peering is explicit via `staticnodes`, not discovery |
+| `discv5Discovery` | `false` | peering is explicit via `entryNodes`, not discovery |
 | `nat` | `none` | a container has no router to map ports on, and the mapping can take QUIC's port |
-| `staticnodes` | `[A multiaddr]` (node B only) | direct dial of node A |
+| `entryNodes` | `[A multiaddr]` (node B only) | direct dial of node A |
 | `store` / `filter` | `false` | not exercised here |
 | `lightpush` / `lightpushnode` | `false` / unset | set by the light push test only, `lightpush` on its server and `lightpushnode` on its `relay: false` client |
 | `enableKadDiscovery` / `pluginKadDiscovery` / `kadBootstrapNodes` | unset / `false` / unset | the service discovery tests only: `enableKadDiscovery` `true`, `pluginKadDiscovery` `true` on plugin nodes, and the libp2p_module bootstrap's multiaddr |

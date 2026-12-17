@@ -84,16 +84,14 @@ public:
      * (https://github.com/logos-messaging/logos-delivery) owns the grammar.
      * `entryLayer` selects how much of the stack is mounted:
      * - `"kernel"` — transport node only
-     * - `"messaging"` — kernel + messaging client
-     * - `"channels"` — kernel + messaging + reliable channels (default)
+     * - `"messaging"` — kernel + messaging client (default)
      *
      * Three typical shapes:
      *
      * **App developer** — full stack (default `entryLayer`). `preset` picks the
      * network (`"logos.test"`, `"logos.dev"`, `"twn"`), `mode` picks the protocol
-     * flags (`"Core"` = relay node, `"Edge"` = light node). Optional
-     * `messagingOverrides` / `channelsOverrides` objects override per-layer
-     * defaults:
+     * flags (`"Core"` = relay node, `"Edge"` = light node). An optional
+     * `messagingOverrides` object overrides the messaging defaults:
      * @code{.json}
      * { "mode": "Core", "preset": "logos.test" }
      * @endcode
@@ -137,8 +135,8 @@ public:
      * }
      * @endcode
      *
-     * On kernel-only nodes `send` / `subscribe` / `channel*` fail with "node has
-     * no messaging client" / "no reliable channel manager"; `getNodeInfo`,
+     * On kernel-only nodes `send` / `subscribe` fail with "node has no
+     * messaging client"; `getNodeInfo`,
      * `storeQuery` and metrics keep working.
      *
      * The pre-layered flat shape (bare `WakuNodeConf` keys at top level) still
@@ -233,58 +231,6 @@ public:
     StdLogosResult storeQuery(const std::string& jsonQuery,
                               const std::string& peerAddr,
                               int64_t timeoutMs);
-
-    /**
-     * @brief Creates (or re-opens) a reliable channel.
-     *
-     * Persisted channel state survives @ref channelClose, so re-creating a
-     * channel with the same id restores it.
-     *
-     * @param channelId Application-chosen channel identifier.
-     * @param contentTopic Content topic the channel communicates on.
-     * @param senderId This participant's SDS (Scalable Data Sync) sender identifier.
-     * @return Success with the channel id, or error details.
-     */
-    StdLogosResult channelCreate(const std::string& channelId,
-                                 const std::string& contentTopic,
-                                 const std::string& senderId);
-
-    /**
-     * @brief Checks whether a reliable channel is currently open.
-     *
-     * An unknown channel id is not an error.
-     *
-     * @param channelId Channel identifier.
-     * @return Success with `"true"` or `"false"` (verbatim FFI string), or error details.
-     */
-    StdLogosResult channelExists(const std::string& channelId);
-
-    /**
-     * @brief Sends a message on a reliable channel.
-     *
-     * Builds the JSON envelope expected by `logosdelivery_ctx_channel_send`:
-     * `{ "payload": base64, "ephemeral": false }`.
-     *
-     * Returns a requestId on success. Async results come via typed events:
-     * - `channelMessageSent` once every segment of the send is confirmed
-     * - `channelMessageError` if the send finalises with a failed segment
-     *
-     * @param channelId Channel identifier.
-     * @param payload Raw message bytes; base64-encoded before crossing the FFI boundary.
-     * @return Success with request id, or error details.
-     */
-    StdLogosResult channelSend(const std::string& channelId, const std::vector<uint8_t>& payload);
-
-    /**
-     * @brief Closes a reliable channel: stops its SDS loops.
-     *
-     * Persisted state survives, so @ref channelCreate with the same id
-     * restores the channel.
-     *
-     * @param channelId Channel identifier.
-     * @return `true` when closed successfully, otherwise `false`.
-     */
-    StdLogosResult channelClose(const std::string& channelId);
 
     /**
      * @brief Lists the node info items this node advertises, for use with
@@ -492,20 +438,6 @@ logos_events:
      * before that.
      */
     void connectionStateChanged(const std::string& connectionStatus, int64_t timestamp);
-
-    /**
-     * @brief Emitted when a message arrives on an open reliable channel.
-     *
-     * `senderId` is the sending participant's SDS identifier. `payload` is
-     * delivered as raw bytes, already decoded from the wire encoding.
-     */
-    void channelMessageReceived(const std::string& channelId, const std::string& senderId, const std::vector<uint8_t>& payload, int64_t timestamp);
-
-    /** @brief Emitted once every segment of a @ref channelSend is confirmed. */
-    void channelMessageSent(const std::string& channelId, const std::string& requestId, int64_t timestamp);
-
-    /** @brief Emitted when a @ref channelSend finalises with a failed segment. */
-    void channelMessageError(const std::string& channelId, const std::string& requestId, const std::string& error, int64_t timestamp);
 
     /** @brief Emitted when @ref start finishes; `message` carries the reason when `success` is false. */
     void nodeStarted(bool success, const std::string& message, int64_t timestamp);

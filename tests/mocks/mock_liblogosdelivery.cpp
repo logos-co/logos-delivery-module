@@ -158,38 +158,6 @@ int logosdelivery_ctx_unsubscribe(const LogosDeliveryCtx* /*ctx*/, const char* /
     return RET_OK;
 }
 
-int logosdelivery_ctx_channel_create(const LogosDeliveryCtx* /*ctx*/, const char* /*channelId*/,
-                                     const char* /*contentTopic*/, const char* /*senderId*/,
-                                     uint64_t /*encryptFn*/, uint64_t /*decryptFn*/,
-                                     uint64_t /*cipherUserData*/, logosdelivery_reply onReply,
-                                     void* userData) {
-    LOGOS_CMOCK_RECORD("logosdelivery_ctx_channel_create");
-    replyOk("logosdelivery_ctx_channel_create", onReply, userData);
-    return RET_OK;
-}
-
-int logosdelivery_ctx_channel_exists(const LogosDeliveryCtx* /*ctx*/, const char* /*channelId*/,
-                                     logosdelivery_reply onReply, void* userData) {
-    LOGOS_CMOCK_RECORD("logosdelivery_ctx_channel_exists");
-    replyOk("logosdelivery_ctx_channel_exists", onReply, userData);
-    return RET_OK;
-}
-
-int logosdelivery_ctx_channel_send(const LogosDeliveryCtx* /*ctx*/, const char* /*channelId*/,
-                                   const char* /*messageJson*/, logosdelivery_reply onReply,
-                                   void* userData) {
-    LOGOS_CMOCK_RECORD("logosdelivery_ctx_channel_send");
-    replyOk("logosdelivery_ctx_channel_send", onReply, userData);
-    return RET_OK;
-}
-
-int logosdelivery_ctx_channel_close(const LogosDeliveryCtx* /*ctx*/, const char* /*channelId*/,
-                                    logosdelivery_reply onReply, void* userData) {
-    LOGOS_CMOCK_RECORD("logosdelivery_ctx_channel_close");
-    replyOk("logosdelivery_ctx_channel_close", onReply, userData);
-    return RET_OK;
-}
-
 int logosdelivery_ctx_waku_store_query(const LogosDeliveryCtx* /*ctx*/, const char* /*jsonQuery*/,
                                        const char* /*peerAddr*/, int32_t /*timeoutMs*/,
                                        logosdelivery_reply onReply, void* userData) {
