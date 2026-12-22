@@ -1,6 +1,7 @@
 #include "rln_status.h"
 #include "rln_module_api.h" // generated from metadata.json#dependencies
 
+#include <algorithm>
 #include <cstdio>
 #include <nlohmann/json.hpp>
 
@@ -18,6 +19,9 @@ constexpr const char* kFailed = "failed";
 
 // Below the retry interval, so that one lost reply costs one interval.
 constexpr int kReadTimeoutMs = 25'000;
+
+// Between the first read and the one that confirms it.
+constexpr std::chrono::milliseconds kConfirmDelay{2'000};
 
 std::string text(const json& object, const char* key)
 {
@@ -170,6 +174,7 @@ void RlnStatusReporter::run(std::shared_ptr<Shared> shared, RlnModule* rlnModule
             self->changed.notify_all();
         });
 
+    bool confirmed = false;
     std::unique_lock<std::mutex> lock(shared->mutex);
     while (!shared->stopped) {
         shared->stale = false;
@@ -196,8 +201,10 @@ void RlnStatusReporter::run(std::shared_ptr<Shared> shared, RlnModule* rlnModule
             break;
         }
         const std::optional<RlnStatus> next = shared->reply;
+        const bool confirm = !confirmed && next && next->state == kActionRequired;
+        confirmed = confirmed || next;
         lock.unlock();
-        if (next) {
+        if (next && !confirm) {
             shared->report(*next);
         }
         lock.lock();
@@ -206,7 +213,8 @@ void RlnStatusReporter::run(std::shared_ptr<Shared> shared, RlnModule* rlnModule
         if (next && next->state == kReady) {
             shared->changed.wait(lock, woken);
         } else {
-            shared->changed.wait_for(lock, retryInterval, woken);
+            shared->changed.wait_for(
+                lock, confirm ? std::min(retryInterval, kConfirmDelay) : retryInterval, woken);
         }
     }
     lock.unlock();

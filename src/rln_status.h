@@ -36,7 +36,9 @@ std::optional<RlnStatus> rlnStatusFromMembership(const std::string& reply);
 /// `pending` from construction or reset() on. follow() then reads the
 /// membership state at once, on every `membership_state_changed` event, and
 /// again after each `retryInterval` until the status is `ready`: the steps of a
-/// provisioning pass emit no event.
+/// provisioning pass emit no event. When the first reply asks for an action, it
+/// is read again before it is reported: the pass that rln_module starts with may
+/// not show in the state yet.
 class RlnStatusReporter {
 public:
     static constexpr std::chrono::milliseconds kRetryInterval{30'000};

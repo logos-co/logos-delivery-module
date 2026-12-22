@@ -2653,6 +2653,31 @@ LOGOS_TEST(rln_status_is_read_again_until_ready_then_follows_the_event) {
     rln_module_stub::resetMembership();
 }
 
+LOGOS_TEST(rln_status_confirms_a_first_call_for_action) {
+    auto t = LogosTestContext("delivery_module");
+    RlnModule client{"delivery_module"};
+
+    delivery_test_rln::resetRlnMockState();
+    rln_module_stub::resetMembership({R"({"state":"unknown"})", R"({"state":"active"})"});
+    {
+        RlnStatusReporter reporter{std::chrono::milliseconds(5)};
+        reporter.follow(&client, "reg", "rln-id");
+        LOGOS_ASSERT_TRUE(eventually([&] { return reporter.current().state == "ready"; }));
+        LOGOS_ASSERT_TRUE(delivery_test_rln::reportedStatuses()
+                          == std::vector<std::string>{R"({"state":"ready"})"});
+    }
+
+    delivery_test_rln::resetRlnMockState();
+    rln_module_stub::resetMembership({R"({"state":"unknown"})", R"({"state":"unknown"})"});
+    {
+        RlnStatusReporter reporter{std::chrono::milliseconds(5)};
+        reporter.follow(&client, "reg", "rln-id");
+        LOGOS_ASSERT_TRUE(eventually([&] { return reporter.current().state == "action_required"; }));
+        LOGOS_ASSERT_TRUE(membershipReads() >= 2);
+    }
+    rln_module_stub::resetMembership();
+}
+
 // Without a framework context the bring-up fails, which the plugin reports.
 LOGOS_TEST(rln_status_is_failed_when_the_bring_up_fails) {
     auto t = LogosTestContext("delivery_module");
