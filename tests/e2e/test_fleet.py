@@ -16,6 +16,7 @@ from libs.helpers import (
     event_message_hash,
     in_parallel,
     make_fleet_config,
+    wait_for_can_send,
     wait_for_connected,
     wait_for_event,
     wait_for_lez_wallet,
@@ -24,6 +25,7 @@ from libs.helpers import (
 
 CONNECTED_TIMEOUT_S = 180.0
 WALLET_TIMEOUT_S = 180.0
+CAN_SEND_TIMEOUT_S = 60.0
 VALID_ROOTS_TIMEOUT_S = 180.0
 SENT_TIMEOUT_S = 180.0
 RECEIVED_TIMEOUT_S = 60.0
@@ -48,6 +50,7 @@ def _sender(fleet_node_factory, fleet_membership, label: str, *, mode: str):
     node = fleet_node_factory(label, make_fleet_config(mode=mode), membership=fleet_membership)
     wait_for_connected(node, timeout=CONNECTED_TIMEOUT_S)
     wait_for_lez_wallet(node, timeout=WALLET_TIMEOUT_S)
+    wait_for_can_send(node, timeout=CAN_SEND_TIMEOUT_S)
     return node
 
 
@@ -86,7 +89,6 @@ def test_lightpushed_message_is_stored(fleet_node_factory, fleet_membership):
 
     with sender.watch() as events:
         msg_hash = sender.send(content_topic, PAYLOAD)
-        # The preset turns reliability on, so `messageSent` waits for a store node to confirm the message.
         wait_for_event(
             events, "messageSent", timeout=SENT_TIMEOUT_S,
             predicate=lambda e: event_message_hash(e) == msg_hash,

@@ -110,11 +110,12 @@ def make_delivery_config(
 
 def make_fleet_config(*, mode: str) -> str:
     """JSON config for `createNode` on the logos.test preset. `mode` is "Core" or "Edge".
-    NAT port mapping is off, because a container has no router to map ports on."""
+    NAT port mapping is off, because a container has no router to map ports on. Reliability
+    is on, so `messageSent` waits for a store node to confirm the message."""
     return json.dumps({
         "mode": mode,
         "preset": FLEET_PRESET,
-        "messagingOverrides": {"logLevel": "DEBUG", "nat": "none"},
+        "messagingOverrides": {"logLevel": "DEBUG", "nat": "none", "reliability": True},
     })
 
 
@@ -198,6 +199,9 @@ class LogosDelivery:
 
     def connection_status(self, *, timeout: Optional[float] = None) -> str:
         return call_ok(self.client, "getConnectionStatus", timeout=timeout)
+
+    def connection_state(self, *, timeout: Optional[float] = None) -> dict:
+        return call_ok(self.client, "getConnectionState", timeout=timeout)
 
     def metric(self, name: str, **labels: str) -> float:
         """Value of `name` with `labels` in the node's Prometheus text, 0 if absent."""
@@ -388,6 +392,16 @@ def wait_for_connected(node: DeliveryNode, *, timeout: float) -> None:
         lambda: node.connection_status() in CONNECTED_STATUSES,
         timeout=timeout,
         message=f"{node.label}: not connected",
+    )
+
+
+def wait_for_can_send(node: DeliveryNode, *, timeout: float) -> None:
+    """Wait until `getConnectionState` says the node can send. The module learns that its
+    membership is usable a moment after the chain shows it, and `send` fails until then."""
+    wait_until(
+        lambda: node.connection_state()["send"]["available"],
+        timeout=timeout,
+        message=f"{node.label}: cannot send",
     )
 
 
