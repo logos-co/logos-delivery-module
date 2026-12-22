@@ -9,11 +9,13 @@
 #include <thread>
 #include <vector>
 
+#include <logos_json.h>
 #include <logos_module_context.h>
 #include <logos_result.h>
 #include <nlohmann/json.hpp>
 
 #include "rln_presets.h"
+#include "rln_status.h"
 
 class DeliveryServiceDiscoveryPlugin;
 class RlnBridge;
@@ -272,6 +274,37 @@ public:
     StdLogosResult getConnectionStatus();
 
     /**
+     * @brief Returns whether the node can send and receive now, and why not.
+     *
+     * What `connectionStateChanged` last carried, with the budget as it is
+     * now.
+     *
+     * | Key | Description |
+     * |---|---|
+     * | `connectionStatus` | As @ref getConnectionStatus returns it |
+     * | `send`, `receive` | Objects with the keys below |
+     *
+     * | Key of `send` and `receive` | Description |
+     * |---|---|
+     * | `available` | Whether the node can send, or receive |
+     * | `reason` | Only when not `available`; see the table below |
+     * | `detail` | The RLN module's own words, for logs and developer tools; absent when it has none |
+     * | `budget` | Only in `send`, absent when nothing limits the sends: `{"limit", "remaining", "resetsAt"}` for the current epoch, with `resetsAt` in Unix seconds, absent when not known |
+     *
+     * | Reason | Applies to | Meaning |
+     * |---|---|---|
+     * | `no_peers` | `send`, `receive` | No peer to send to or receive from |
+     * | `rate_limit_pending` | `send` | RLN is getting ready; the user has nothing to do |
+     * | `rate_limit_action_required` | `send` | RLN stays unready until the user does something |
+     * | `rate_limit_exhausted` | `send` | The budget of the epoch is spent |
+     * | `rate_limit_failed` | `send`, `receive` | RLN did not come up; see @ref rlnState |
+     *
+     * @return Value `{"connectionStatus", "send", "receive"}`, or error details.
+     *         Fails before @ref createNode has run.
+     */
+    StdLogosResult getConnectionState();
+
+    /**
      * @brief Information about the available configuration parameters for `createNode`.
      */
     StdLogosResult getAvailableConfigs();
@@ -429,13 +462,17 @@ logos_events:
     void messageReceived(const std::string& messageHash, const std::string& contentTopic, const std::vector<uint8_t>& payload, const std::string& source, int64_t timestamp);
 
     /**
-     * @brief Emitted when the node's connectivity changes.
+     * @brief Emitted when the node's connectivity changes, or when it becomes
+     * able or unable to send or receive.
+     *
+     * `send` and `receive` are the objects @ref getConnectionState describes.
+     * A send that only lowers `send.budget.remaining` emits no event.
      *
      * A node configured with `anonymityLevel` above `"None"` reports
      * disconnected until a mix exit is ready, since it cannot send anonymously
      * before that.
      */
-    void connectionStateChanged(const std::string& connectionStatus, int64_t timestamp);
+    void connectionStateChanged(const std::string& connectionStatus, int64_t timestamp, const LogosMap& send, const LogosMap& receive);
 
     /** @brief Emitted when @ref start finishes; `message` carries the reason when `success` is false. */
     void nodeStarted(bool success, const std::string& message, int64_t timestamp);
@@ -567,6 +604,9 @@ private:
     // and started by bringUpRlnBridge().
     std::unique_ptr<RlnBridge> rlnBridge;
 
+    // What the library's RLN plugin answers get_status with.
+    RlnStatusReporter rlnStatus;
+
     // The RLN settings held for the delivery library, which carries none: the
     // createNode config's network preset, resolved (see src/rln_presets.h).
     // Never null. Replaced, never mutated: a writer publishes a new snapshot.
@@ -658,6 +698,7 @@ private:
                                              void* userData);
     static void rln_generate_proof_callback(uint64_t reqId, const char* signalHex,
                                             uint64_t timestamp, void* userData);
+    static void rln_get_status_callback(uint64_t reqId, void* userData);
     static void rln_validate_proof_callback(uint64_t reqId, const char* signalHex,
                                             uint64_t timestamp, const char* proofJson,
                                             void* userData);

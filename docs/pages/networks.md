@@ -33,7 +33,6 @@ The two are separate clusters, so nodes on one do not see nodes on the other.
 | Max message size | 150 KiB | 150 KiB |
 | RLN | off | on — LEZ testnet registry, 600 s epochs, validation off |
 | Mix routing | on | on |
-| P2P reliability | on | on |
 | discv5 | on | on |
 | Kademlia discovery | on | on |
 

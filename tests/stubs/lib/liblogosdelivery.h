@@ -121,6 +121,8 @@ extern "C"
                                       LogosDeliveryReplyFn on_reply, void* user_data);
   int logosdelivery_ctx_get_connection_status(const LogosDeliveryCtx* ctx,
                                               LogosDeliveryReplyFn on_reply, void* user_data);
+  int logosdelivery_ctx_get_connection_state(const LogosDeliveryCtx* ctx,
+                                             LogosDeliveryReplyFn on_reply, void* user_data);
   int logosdelivery_ctx_get_available_configs(const LogosDeliveryCtx* ctx,
                                               LogosDeliveryReplyFn on_reply, void* user_data);
 

@@ -10,6 +10,7 @@ from libs.helpers import (
     node_multiaddr,
     register_membership,
     rln_membership_state,
+    wait_for_can_send,
     wait_for_event,
     wait_for_valid_roots,
     wait_until,
@@ -21,8 +22,7 @@ VALID_ROOTS_TIMEOUT_S = 30.0
 WALLET_TIMEOUT_S = 45.0
 REJECTED_TIMEOUT_S = 5.0
 PROPAGATED_TIMEOUT_S = 10.0
-# TODO: logos-messaging/logos-delivery#4403
-SEND_ERROR_TIMEOUT_S = 75.0
+CAN_SEND_TIMEOUT_S = 45.0
 RLN_MEMBERSHIP_TIMEOUT_S = 45.0
 
 VALIDATION_FAILURES = "libp2p_pubsub_validation_failure_total"
@@ -82,6 +82,7 @@ def test_validating_node_receives_message_with_proof(rln_node_factory, lez_regis
         register_membership(sender, lez_registry.fund, timeout=RLN_MEMBERSHIP_TIMEOUT_S)
         assert wait_for_valid_roots(validating, sender, timeout=VALID_ROOTS_TIMEOUT_S) == "valid"
         wait_for_event(events, "connectionStateChanged", timeout=CONNECTED_TIMEOUT_S, predicate=is_connected)
+        wait_for_can_send(sender, timeout=CAN_SEND_TIMEOUT_S)
         sender.send(CONTENT_TOPIC, "with-proof")
         wait_for_event(events, "messageReceived", timeout=RECEIVED_TIMEOUT_S)
 
@@ -107,6 +108,7 @@ def test_validating_service_relays_lightpush_with_proof(rln_node_factory, delive
         )
         register_membership(client, lez_registry.fund, timeout=RLN_MEMBERSHIP_TIMEOUT_S)
         assert wait_for_valid_roots(service, client, timeout=VALID_ROOTS_TIMEOUT_S) == "valid"
+        wait_for_can_send(client, timeout=CAN_SEND_TIMEOUT_S)
         client.send(CONTENT_TOPIC, "lightpush-with-proof")
         wait_for_event(events, "messageReceived", timeout=RECEIVED_TIMEOUT_S)
 
@@ -124,11 +126,14 @@ def test_send_with_rln_off_propagates(delivery_node_factory):
 
 
 @pytest.mark.rln
-def test_send_without_membership_reports_error(rln_node_factory, delivery_node_factory):
+def test_send_without_membership_is_refused(rln_node_factory, delivery_node_factory):
     sender = rln_node_factory("rln-sender", make_delivery_config(), enable_validation=False)
     with sender.watch() as events:
         delivery_node_factory("receiver", make_delivery_config(static_peers=[node_multiaddr(sender)]))
         wait_for_event(events, "connectionStateChanged", timeout=CONNECTED_TIMEOUT_S, predicate=is_connected)
-        msg_hash = sender.send(CONTENT_TOPIC, "no-membership")
-        event = wait_for_event(events, "messageError", timeout=SEND_ERROR_TIMEOUT_S)
-    assert event_message_hash(event) == msg_hash
+    state = sender.connection_state()
+    assert state["send"]["reason"] in ("rate_limit_pending", "rate_limit_action_required")
+    assert state["receive"]["available"]
+    result = sender.send_result(CONTENT_TOPIC, "no-membership")
+    assert not result["success"]
+    assert "RateLimitNotReady" in result["error"]

@@ -39,7 +39,7 @@ single shard, discv5 off. The single-node lifecycle tests use one daemon each.
 | `test_two_nodes_message_received` | 2 | receiver sees `messageReceived` (see below) |
 | `test_validating_node_drops_message_without_proof` | 3 | a message sent without an RLN proof is received by the non-validating node and rejected by the validating one (see "RLN") |
 | `test_send_with_rln_off_propagates` | 2 | a sender with RLN off sees `messagePropagated` |
-| `test_send_without_membership_reports_error` | 2 | a sender with RLN on and no membership sees `messageError` |
+| `test_send_without_membership_is_refused` | 2 | with RLN on and no membership, `getConnectionState` gives a `rate_limit_*` reason and `send` fails at once |
 | `test_node_registers_membership` | 1 | a node's RLN module waits for funding, then registers an `active` membership (see "RLN") |
 | `test_validating_node_receives_message_with_proof` | 2 | a message sent with an RLN proof reaches a validating node |
 | `test_validating_service_relays_lightpush_with_proof` | 3 | a light push client's message with an RLN proof passes a validating light push server and reaches its relay peer |

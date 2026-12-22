@@ -1,11 +1,13 @@
 // Shared test-observable state for the stubbed logos_events: methods.
-// Lets tests check that start()/stop() emitted their completion events
-// (nodeStarted / nodeStopped).
+// Lets tests check what start()/stop() (nodeStarted / nodeStopped) and the
+// library's connection events made the module emit.
 #pragma once
 
 #include <cstdint>
 #include <mutex>
 #include <string>
+
+#include <nlohmann/json.hpp>
 
 namespace delivery_test_events {
 
@@ -36,6 +38,15 @@ struct RlnRequestEvent {
 };
 
 extern RlnRequestEvent g_lastRlnRequest;
+
+struct ConnectionStateEvent {
+    std::string connectionStatus;
+    nlohmann::json send;
+    nlohmann::json receive;
+};
+
+// Last connectionStateChanged payload.
+extern ConnectionStateEvent g_lastConnectionState;
 
 // Last rlnStateChanged payload; `transitions` counts every emission, so a
 // test can tell a repeated state from a re-entered one. Emitted from the RLN

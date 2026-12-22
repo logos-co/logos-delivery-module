@@ -21,8 +21,10 @@
 #ifndef __rln_module_api_stub__
 #define __rln_module_api_stub__
 
+#include <algorithm>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -48,6 +50,46 @@ inline void resetStubError()
         logos::callErrorObjectUnavailable("rln_module", "stub: no host");
 }
 
+// The membership state replies to give in order; the last one repeats. Empty:
+// every read fails with stubError(), as the other calls do.
+struct Membership {
+    std::mutex mutex;
+    std::vector<std::string> replies;
+    int reads = 0;
+    std::function<void(const std::string&, const std::string&, const std::string&,
+                       const std::string&, const std::string&)> onChanged;
+};
+
+inline Membership& membership()
+{
+    static Membership m;
+    return m;
+}
+
+inline void resetMembership(std::vector<std::string> replies = {})
+{
+    std::lock_guard<std::mutex> lock(membership().mutex);
+    membership().replies = std::move(replies);
+    membership().reads = 0;
+    membership().onChanged = nullptr;
+}
+
+// What get_epoch_quota answers. Null: it fails with stubError().
+inline nlohmann::json& epochQuota()
+{
+    static nlohmann::json quota;
+    return quota;
+}
+
+// Stands in for logos::SubHandle.
+struct SubHandle {
+    void cancel()
+    {
+        std::lock_guard<std::mutex> lock(membership().mutex);
+        membership().onChanged = nullptr;
+    }
+};
+
 } // namespace rln_module_stub
 
 class RlnModule {
@@ -71,7 +113,31 @@ public:
         std::function<void(logos::AsyncResult<std::string>)> callback,
         int /*timeout_ms*/ = 0)
     {
-        answer(std::move(callback), std::string());
+        auto& m = rln_module_stub::membership();
+        std::string reply;
+        {
+            std::lock_guard<std::mutex> lock(m.mutex);
+            const std::size_t read = static_cast<std::size_t>(m.reads++);
+            if (!m.replies.empty()) {
+                reply = m.replies[std::min(read, m.replies.size() - 1)];
+            }
+        }
+        if (reply.empty()) {
+            answer(std::move(callback), std::string());
+            return;
+        }
+        logos::AsyncResult<std::string> res;
+        res.value = std::move(reply);
+        callback(res);
+    }
+
+    rln_module_stub::SubHandle onMembership_state_changed(
+        std::function<void(const std::string&, const std::string&, const std::string&,
+                           const std::string&, const std::string&)> callback)
+    {
+        std::lock_guard<std::mutex> lock(rln_module_stub::membership().mutex);
+        rln_module_stub::membership().onChanged = std::move(callback);
+        return {};
     }
 
     void get_registry_parametersAsyncResult(
@@ -87,6 +153,12 @@ public:
         std::function<void(logos::AsyncResult<StdLogosResult>)> callback,
         int /*timeout_ms*/ = 0)
     {
+        if (!rln_module_stub::epochQuota().is_null()) {
+            logos::AsyncResult<StdLogosResult> res;
+            res.value = {true, rln_module_stub::epochQuota()};
+            callback(res);
+            return;
+        }
         answer(std::move(callback), StdLogosResult{});
     }
 

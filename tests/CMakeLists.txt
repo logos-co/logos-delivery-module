@@ -11,6 +11,7 @@ logos_test(
         ../src/delivery_module_plugin.cpp
         ../src/service_discovery_plugin.cpp
         ../src/rln_bridge.cpp
+        ../src/rln_status.cpp
         ../src/rln_presets.cpp
         mocks/delivery_module_events_stub.cpp
     TEST_SOURCES
@@ -45,6 +46,7 @@ if(LIBLOGOSDELIVERY_PATH)
             ../src/delivery_module_plugin.cpp
             ../src/service_discovery_plugin.cpp
             ../src/rln_bridge.cpp
+            ../src/rln_status.cpp
             ../src/rln_presets.cpp
             mocks/delivery_module_events_stub.cpp
             ${TINYCBOR_SOURCES}

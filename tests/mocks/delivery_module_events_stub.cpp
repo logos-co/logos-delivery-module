@@ -5,8 +5,8 @@
 //
 // The node-lifecycle events (nodeStarted / nodeStopped) record their last
 // payload in process-global slots (see delivery_module_events_stub.h) so tests
-// can assert that start()/stop() emit them. The message/connection events stay
-// no-ops.
+// can assert that start()/stop() emit them, and so does connectionStateChanged.
+// The message events stay no-ops.
 
 #include "delivery_module_plugin.h"
 
@@ -16,6 +16,7 @@ namespace delivery_test_events {
 NodeLifecycleEvent g_lastNodeStarted{};
 NodeLifecycleEvent g_lastNodeStopped{};
 RlnRequestEvent g_lastRlnRequest{};
+ConnectionStateEvent g_lastConnectionState{};
 RlnStateEvent g_lastRlnState{};
 std::mutex g_rlnStateMutex;
 } // namespace delivery_test_events
@@ -24,7 +25,10 @@ void DeliveryModuleImpl::messageSent(const std::string&, int64_t) {}
 void DeliveryModuleImpl::messageError(const std::string&, const std::string&, const std::string&, int64_t) {}
 void DeliveryModuleImpl::messagePropagated(const std::string&, int64_t) {}
 void DeliveryModuleImpl::messageReceived(const std::string&, const std::string&, const std::vector<uint8_t>&, const std::string&, int64_t) {}
-void DeliveryModuleImpl::connectionStateChanged(const std::string&, int64_t) {}
+void DeliveryModuleImpl::connectionStateChanged(const std::string& connectionStatus, int64_t,
+                                                const LogosMap& send, const LogosMap& receive) {
+    delivery_test_events::g_lastConnectionState = {connectionStatus, send, receive};
+}
 
 void DeliveryModuleImpl::nodeStarted(bool success, const std::string& message, int64_t timestamp) {
     delivery_test_events::g_lastNodeStarted = {success, message, timestamp, true};
