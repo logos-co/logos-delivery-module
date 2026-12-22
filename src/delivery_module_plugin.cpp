@@ -235,7 +235,8 @@ void DeliveryModuleImpl::rln_get_epoch_quota_callback(uint64_t reqId, uint64_t t
     try {
         const auto cfg = impl->rlnConfigSnapshot();
         impl->rlnBridge->getEpochQuota(reqId, cfg->registryId,
-                                       cfg->rlnIdentifier, timestamp);
+                                       cfg->rlnIdentifier, timestamp,
+                                       cfg->epochSizeSec);
         impl->dispatchRlnGetEpochQuotaRequestEvent(static_cast<int64_t>(reqId),
                                       cfg->registryId,
                                       cfg->rlnIdentifier,
@@ -302,6 +303,24 @@ void DeliveryModuleImpl::rln_validate_proof_callback(uint64_t reqId, const char*
                 static_cast<unsigned long long>(reqId), e.what());
     } catch (...) {
         fprintf(stderr, "DeliveryModuleImpl: dropped RLN validate_proof request %llu\n",
+                static_cast<unsigned long long>(reqId));
+    }
+}
+
+void DeliveryModuleImpl::rln_get_status_callback(uint64_t reqId, void* userData)
+{
+    auto* impl = static_cast<DeliveryModuleImpl*>(userData);
+    if (!impl) {
+        fprintf(stderr, "DeliveryModuleImpl::rln_get_status_callback: Invalid userData\n");
+        return;
+    }
+    try {
+        (void)logosdelivery_rln_response(reqId, impl->rlnStatus.current().toJson().c_str());
+    } catch (const std::exception& e) {
+        fprintf(stderr, "DeliveryModuleImpl: dropped RLN get_status request %llu: %s\n",
+                static_cast<unsigned long long>(reqId), e.what());
+    } catch (...) {
+        fprintf(stderr, "DeliveryModuleImpl: dropped RLN get_status request %llu\n",
                 static_cast<unsigned long long>(reqId));
     }
 }
@@ -414,6 +433,8 @@ void DeliveryModuleImpl::releaseNode()
     // run while it is still in flight. A no-op when no thread was started.
     joinRlnBringUp();
 
+    rlnStatus.reset();
+
     // The backend this module started goes with the node context. Before
     // abortRln, which forgets that this module manages one.
     stopRlnBackend();
@@ -513,7 +534,9 @@ void DeliveryModuleImpl::event_callback(int callerRet, const char* msg, size_t l
             } else if (eventType == "connection_status_change") {
                 impl->connectionStateChanged(
                     jsonObj.value("connectionStatus", ""),
-                    timestamp);
+                    timestamp,
+                    jsonObj.value("send", LogosMap::object()),
+                    jsonObj.value("receive", LogosMap::object()));
 
             } else {
                 fprintf(stderr, "DeliveryModuleImpl::event_callback: Unknown event type: %s\n", eventType.c_str());
@@ -1073,8 +1096,15 @@ StdLogosResult DeliveryModuleImpl::createNode(const std::string& cfg)
             const std::string failure = startRlnBackend(rlnMode);
             if (failure.empty()) {
                 setRlnState("Ready", {});
+                if (rlnConfig->enabled) {
+                    rlnStatus.follow(&modules().rln_module, rlnConfig->registryId,
+                                     rlnConfig->rlnIdentifier);
+                }
             } else {
                 setRlnState("Failed", failure);
+                if (rlnConfig->enabled) {
+                    rlnStatus.fail(failure);
+                }
             }
         });
     }
@@ -1334,6 +1364,30 @@ StdLogosResult DeliveryModuleImpl::getConnectionStatus() {
     return outcome;
 }
 
+StdLogosResult DeliveryModuleImpl::getConnectionState() {
+    if (!deliveryCtx) {
+        fprintf(stderr, "DeliveryModuleImpl: Cannot get connection state - context not initialized. Call createNode first.\n");
+        return {false, {}, "Context not initialized"};
+    }
+    auto outcome = callApiRetValue(
+        "get_connection_state",
+        CALLBACK_TIMEOUT,
+        bindApiCall(logosdelivery_ctx_get_connection_state, asCtx(deliveryCtxHandle)));
+
+    if (!outcome.success) {
+        fprintf(stderr, "DeliveryModuleImpl: Get connection state failed, reason: %s\n",
+                outcome.error.c_str());
+        return outcome;
+    }
+
+    auto state = nlohmann::json::parse(outcome.value.get<std::string>(), nullptr,
+                                       /*allow_exceptions=*/false);
+    if (!state.is_object()) {
+        return {false, {}, "get_connection_state gave an unreadable reply"};
+    }
+    return {true, std::move(state)};
+}
+
 StdLogosResult DeliveryModuleImpl::getAvailableConfigs() {
     fprintf(stderr, "DeliveryModuleImpl::getAvailableConfigs called\n");
 
@@ -1428,6 +1482,7 @@ std::string DeliveryModuleImpl::installRlnPlugin(const RlnPresetEntry& preset, R
         .get_epoch_quota = rln_get_epoch_quota_callback,
         .generate_proof = rln_generate_proof_callback,
         .validate_proof = rln_validate_proof_callback,
+        .get_status = rln_get_status_callback,
     };
 
     {

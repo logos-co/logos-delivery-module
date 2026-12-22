@@ -27,6 +27,13 @@
 #include "mocks/mock_rln_state.h"
 #include "rln_bridge.h"
 #include "rln_module_api.h"
+#include "rln_status.h"
+
+// The event listener the module registered with the mocked library.
+namespace delivery_test_node {
+extern void (*g_eventCallback)(int, const char*, size_t, void*);
+extern void* g_eventUserData;
+}
 
 // ---------------------------------------------------------------------------
 // Helper: create an impl that has a valid delivery context (createNode called).
@@ -659,6 +666,55 @@ LOGOS_TEST(getConnectionStatus_fails_without_createNode) {
     LOGOS_ASSERT_FALSE(t.cFunctionCalled("logosdelivery_ctx_get_connection_status"));
 }
 
+// getConnectionState
+
+LOGOS_TEST(getConnectionState_returns_the_library_object) {
+    auto t = LogosTestContext("delivery_module");
+    auto* impl = createInitializedImpl(t);
+
+    t.mockCFunction("logosdelivery_ctx_get_connection_state")
+        .returns(R"({"connectionStatus":"Connected","send":{"available":false,"reason":"rate_limit_pending"},"receive":{"available":true}})");
+    const StdLogosResult result = impl->getConnectionState();
+
+    LOGOS_ASSERT_TRUE(result.success);
+    LOGOS_ASSERT_EQ(result.value["send"]["reason"].get<std::string>(), std::string("rate_limit_pending"));
+    LOGOS_ASSERT_TRUE(result.value["receive"]["available"].get<bool>());
+
+    delete impl;
+}
+
+LOGOS_TEST(getConnectionState_refuses_an_unreadable_reply) {
+    auto t = LogosTestContext("delivery_module");
+    auto* impl = createInitializedImpl(t);
+    t.mockCFunction("logosdelivery_ctx_get_connection_state").returns("Connected");
+    LOGOS_ASSERT_FALSE(impl->getConnectionState().success);
+    delete impl;
+}
+
+LOGOS_TEST(getConnectionState_fails_without_createNode) {
+    auto t = LogosTestContext("delivery_module");
+    DeliveryModuleImpl impl;
+    LOGOS_ASSERT_FALSE(impl.getConnectionState().success);
+    LOGOS_ASSERT_FALSE(t.cFunctionCalled("logosdelivery_ctx_get_connection_state"));
+}
+
+LOGOS_TEST(connectionStateChanged_forwards_send_and_receive_as_they_are) {
+    auto t = LogosTestContext("delivery_module");
+    auto* impl = createInitializedImpl(t);
+
+    const std::string event = R"({"eventType":"connection_status_change","connectionStatus":"Connected","send":{"available":false,"reason":"rate_limit_exhausted","budget":{"limit":100,"remaining":0,"resetsAt":1798036200}},"receive":{"available":true}})";
+    delivery_test_node::g_eventCallback(0, event.c_str(), event.size(),
+                                        delivery_test_node::g_eventUserData);
+
+    const auto sent = nlohmann::json::parse(event);
+    const auto& got = delivery_test_events::g_lastConnectionState;
+    LOGOS_ASSERT_EQ(got.connectionStatus, std::string("Connected"));
+    LOGOS_ASSERT_TRUE(got.send == sent["send"]);
+    LOGOS_ASSERT_TRUE(got.receive == sent["receive"]);
+
+    delete impl;
+}
+
 // getAvailableConfigs
 
 LOGOS_TEST(getAvailableConfigs_returns_mocked_json) {
@@ -721,11 +777,12 @@ LOGOS_TEST(createNode_installs_rln_plugin) {
     LOGOS_ASSERT_TRUE(delivery_test_rln::g_callbacksSet);
     // userData must be the module instance so the trampolines can emit events.
     LOGOS_ASSERT(delivery_test_rln::g_userData == static_cast<void*>(impl));
-    // All four slots populated.
+    // Every slot populated.
     LOGOS_ASSERT(delivery_test_rln::g_callbacks.get_membership_state != nullptr);
     LOGOS_ASSERT(delivery_test_rln::g_callbacks.get_epoch_quota != nullptr);
     LOGOS_ASSERT(delivery_test_rln::g_callbacks.generate_proof != nullptr);
     LOGOS_ASSERT(delivery_test_rln::g_callbacks.validate_proof != nullptr);
+    LOGOS_ASSERT(delivery_test_rln::g_callbacks.get_status != nullptr);
 
     delete impl;
 }
@@ -2487,4 +2544,146 @@ LOGOS_TEST(a_mix_only_node_installs_no_relay_plugin_but_gets_the_mix_keys) {
     LOGOS_ASSERT_FALSE(state.contains("registryId"));
     LOGOS_ASSERT_EQ(state.value("mixRegistryId", ""), std::string("mixreg"));
     LOGOS_ASSERT_EQ(settledRlnState(impl), std::string("Failed"));
+}
+
+// ---------------------------------------------------------------------------
+// The plugin status (src/rln_status.h)
+// ---------------------------------------------------------------------------
+
+LOGOS_TEST(rln_status_reads_every_membership_state) {
+    auto t = LogosTestContext("delivery_module");
+    const auto state = [](const std::string& reply) {
+        const auto status = rlnStatusFromMembership(reply);
+        return status ? status->state : std::string("none");
+    };
+    const auto step = [&](const std::string& name) {
+        return state(R"({"state":"unknown","provisioning":{"step":")" + name + R"("}})");
+    };
+
+    for (const char* usable : {"active", "grace_period"}) {
+        LOGOS_ASSERT_EQ(state(R"({"state":")" + std::string(usable) + R"("})"), std::string("ready"));
+    }
+    for (const char* coming : {"pending", "prepared"}) {
+        LOGOS_ASSERT_EQ(state(R"({"state":")" + std::string(coming) + R"("})"), std::string("pending"));
+    }
+    for (const char* coming : {"delegating", "waiting_for_wallet", "registering", "done"}) {
+        LOGOS_ASSERT_EQ(step(coming), std::string("pending"));
+    }
+    for (const char* stuck : {"awaiting_funding", "refused"}) {
+        LOGOS_ASSERT_EQ(step(stuck), std::string("action_required"));
+    }
+    for (const char* gone : {"unknown", "failed", "expired", "erased", "slashed"}) {
+        LOGOS_ASSERT_EQ(state(R"({"state":")" + std::string(gone) + R"("})"),
+                        std::string("action_required"));
+    }
+    LOGOS_ASSERT_EQ(state(R"({"error":{"class":"permanent","message":"two memberships"}})"),
+                    std::string("action_required"));
+    for (const char* silent : {"", "[]", "{}", R"({"error":{"class":"transient"}})", R"({"error":"x"})"}) {
+        LOGOS_ASSERT_EQ(state(silent), std::string("none"));
+    }
+
+    LOGOS_ASSERT_EQ(rlnStatusFromMembership(
+                        R"({"state":"unknown","provisioning":{"step":"awaiting_funding","detail":"send 5 to ab"}})")
+                        ->toJson(),
+                    std::string(R"({"detail":"send 5 to ab","state":"action_required"})"));
+    LOGOS_ASSERT_EQ(rlnStatusFromMembership(R"({"state":"failed","failed_reason":"no slots"})")->detail,
+                    std::string("membership failed: no slots"));
+    LOGOS_ASSERT_EQ(rlnStatusFromMembership(R"({"state":"active"})")->toJson(),
+                    std::string(R"({"state":"ready"})"));
+}
+
+static bool eventually(const std::function<bool()>& condition) {
+    for (int i = 0; i < 500; ++i) {
+        if (condition()) {
+            return true;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return false;
+}
+
+static int membershipReads() {
+    std::lock_guard<std::mutex> lock(rln_module_stub::membership().mutex);
+    return rln_module_stub::membership().reads;
+}
+
+LOGOS_TEST(rln_status_is_read_again_until_ready_then_follows_the_event) {
+    auto t = LogosTestContext("delivery_module");
+    delivery_test_rln::resetRlnMockState();
+    rln_module_stub::resetMembership({
+        R"({"state":"unknown","provisioning":{"step":"delegating"}})",
+        R"({"state":"unknown","provisioning":{"step":"delegating"}})",
+        R"({"error":{"class":"transient"}})",
+        R"({"state":"active"})",
+        R"({"state":"expired"})",
+    });
+    RlnModule client{"delivery_module"};
+    RlnStatusReporter reporter{std::chrono::milliseconds(5)};
+    LOGOS_ASSERT_EQ(reporter.current().state, std::string("pending"));
+
+    reporter.follow(&client, "reg", "rln-id");
+    LOGOS_ASSERT_TRUE(eventually([&] { return reporter.current().state == "ready"; }));
+    // A status that stays the same is not reported again; `pending` is what
+    // the library starts with.
+    LOGOS_ASSERT_TRUE(delivery_test_rln::reportedStatuses()
+                      == std::vector<std::string>{R"({"state":"ready"})"});
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    LOGOS_ASSERT_EQ(membershipReads(), 4);
+
+    decltype(rln_module_stub::membership().onChanged) changed;
+    {
+        std::lock_guard<std::mutex> lock(rln_module_stub::membership().mutex);
+        changed = rln_module_stub::membership().onChanged;
+    }
+    changed("another registry", "", "", "expired", "active");
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    LOGOS_ASSERT_EQ(membershipReads(), 4);
+
+    changed("reg", "", "hash", "expired", "active");
+    LOGOS_ASSERT_TRUE(eventually([&] { return reporter.current().state == "action_required"; }));
+
+    reporter.reset();
+    LOGOS_ASSERT_EQ(reporter.current().state, std::string("pending"));
+    const int reads = membershipReads();
+    changed("reg", "", "hash", "active", "expired"); // a late event finds nobody to wake
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    LOGOS_ASSERT_EQ(membershipReads(), reads);
+    LOGOS_ASSERT_EQ(delivery_test_rln::reportedStatuses().size(), static_cast<size_t>(2));
+    rln_module_stub::resetMembership();
+}
+
+// Without a framework context the bring-up fails, which the plugin reports.
+LOGOS_TEST(rln_status_is_failed_when_the_bring_up_fails) {
+    auto t = LogosTestContext("delivery_module");
+    delivery_test_rln::resetRlnMockState();
+    RlnPresetsFile presets(kRlnPresetTable);
+    auto* impl = createRlnImpl(t);
+    LOGOS_ASSERT_TRUE(eventually([] { return delivery_test_rln::reportedStatuses().size() == 1; }));
+    const auto reported = nlohmann::json::parse(delivery_test_rln::reportedStatuses()[0]);
+    LOGOS_ASSERT_EQ(reported["state"].get<std::string>(), std::string("failed"));
+
+    delivery_test_rln::g_callbacks.get_status(41, delivery_test_rln::g_userData);
+    LOGOS_ASSERT_EQ(delivery_test_rln::g_lastResponseReqId, static_cast<uint64_t>(41));
+    LOGOS_ASSERT_TRUE(nlohmann::json::parse(delivery_test_rln::g_lastResponseJson) == reported);
+
+    delete impl;
+    delivery_test_rln::resetRlnMockState();
+}
+
+LOGOS_TEST(rln_bridge_states_when_the_epoch_ends) {
+    auto t = LogosTestContext("delivery_module");
+    BridgeFixture f;
+    LOGOS_ASSERT_EQ(f.bridge.enable(), std::string());
+    rln_module_stub::epochQuota() = {{"epoch_index", 4}, {"rate_limit", 9}, {"remaining", 2}};
+
+    f.bridge.getEpochQuota(1, "reg", "rln-id", 2500, 600);
+    auto reply = nlohmann::json::parse(delivery_test_rln::g_lastResponseJson);
+    LOGOS_ASSERT_EQ(reply["value"]["resets_at"].get<int>(), 3000);
+    LOGOS_ASSERT_EQ(reply["value"]["remaining"].get<int>(), 2);
+
+    f.bridge.getEpochQuota(2, "reg", "rln-id", 2500);
+    reply = nlohmann::json::parse(delivery_test_rln::g_lastResponseJson);
+    LOGOS_ASSERT_FALSE(reply["value"].contains("resets_at"));
+    rln_module_stub::epochQuota() = nullptr;
 }

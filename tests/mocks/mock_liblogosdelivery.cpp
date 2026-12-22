@@ -35,6 +35,8 @@ std::string g_lastResponseJson;
 bool g_responseFired = false;
 std::string g_lastCreateConfigJson;
 std::string g_startNodeReplyError;
+std::vector<std::string> g_reportedStatuses;
+std::mutex g_reportedStatusesMutex;
 LogosDeliveryMixRlnCallFn g_mixCallback = nullptr;
 bool g_mixCallbackSetBeforeRuntime = false;
 bool g_nimRuntimeInitialized = false;
@@ -57,6 +59,11 @@ typedef void (*logosdelivery_event)(int callerRet, const char* msg, size_t len, 
 
 // Sentinel address used as a fake non-null delivery context.
 static char s_fakeCtx = 0;
+
+namespace delivery_test_node {
+logosdelivery_event g_eventCallback = nullptr;
+void* g_eventUserData = nullptr;
+} // namespace delivery_test_node
 
 // Helper: reply RET_OK with the string configured in the mock store.
 static void replyOk(const char* funcName, logosdelivery_reply onReply, void* userData) {
@@ -109,8 +116,10 @@ int logosdelivery_ctx_destroy(LogosDeliveryCtx* ctx) {
 }
 
 uint64_t logosdelivery_add_event_listener(void* /*ctx*/, const char* /*eventName*/,
-                                          logosdelivery_event /*cb*/, void* /*userData*/) {
+                                          logosdelivery_event cb, void* userData) {
     LOGOS_CMOCK_RECORD("logosdelivery_add_event_listener");
+    delivery_test_node::g_eventCallback = cb;
+    delivery_test_node::g_eventUserData = userData;
     // Non-zero: a valid listener id.
     return 1;
 }
@@ -177,6 +186,13 @@ int logosdelivery_ctx_get_connection_status(const LogosDeliveryCtx* /*ctx*/,
                                             logosdelivery_reply onReply, void* userData) {
     LOGOS_CMOCK_RECORD("logosdelivery_ctx_get_connection_status");
     replyOk("logosdelivery_ctx_get_connection_status", onReply, userData);
+    return RET_OK;
+}
+
+int logosdelivery_ctx_get_connection_state(const LogosDeliveryCtx* /*ctx*/,
+                                           logosdelivery_reply onReply, void* userData) {
+    LOGOS_CMOCK_RECORD("logosdelivery_ctx_get_connection_state");
+    replyOk("logosdelivery_ctx_get_connection_state", onReply, userData);
     return RET_OK;
 }
 
@@ -267,6 +283,13 @@ int logosdelivery_rln_response(uint64_t req_id, const char* result_json) {
     delivery_test_rln::g_lastResponseJson = result_json ? result_json : "";
     delivery_test_rln::g_responseFired = true;
     return LOGOS_CMOCK_RETURN(int, "logosdelivery_rln_response");
+}
+
+int logosdelivery_rln_status_changed(const char* status_json) {
+    LOGOS_CMOCK_RECORD("logosdelivery_rln_status_changed");
+    std::lock_guard<std::mutex> lock(delivery_test_rln::g_reportedStatusesMutex);
+    delivery_test_rln::g_reportedStatuses.push_back(status_json ? status_json : "");
+    return 0;
 }
 
 int logosdelivery_mix_rln_set_callback(LogosDeliveryMixRlnCallFn callback, void*) {

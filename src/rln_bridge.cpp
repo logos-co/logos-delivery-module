@@ -250,7 +250,7 @@ std::string RlnBridge::stopBackend(bool unloading)
 // request would simply go quiet and expire against the library's own budget,
 // with nothing said about why.
 //
-// Every callback below captures EXACTLY [reqId] — never `this`, never [=],
+// Every callback below captures only values — never `this`, never [=],
 // which in a member function captures this implicitly. The callback can run on
 // the client's thread after this object is gone, so it calls only static
 // helpers; a capture of this is the one edit that would make that unsafe.
@@ -289,14 +289,20 @@ void RlnBridge::getRegistryParameters(uint64_t reqId, std::string registryId,
 }
 
 void RlnBridge::getEpochQuota(uint64_t reqId, std::string registryId,
-                              std::string rlnIdentifier, uint64_t timestamp)
+                              std::string rlnIdentifier, uint64_t timestamp,
+                              uint64_t epochSizeSec)
 {
     if (rejectIfNotEnabled(Op::GetQuota, reqId)) {
         return;
     }
     m_rlnModule->get_epoch_quotaAsyncResult(
         registryId, rlnIdentifier, std::to_string(timestamp),
-        [reqId](logos::AsyncResult<StdLogosResult> r) {
+        [reqId, epochSizeSec](logos::AsyncResult<StdLogosResult> r) {
+            if (epochSizeSec != 0 && r.value.success && r.value.value.is_object()
+                && r.value.value.value("epoch_index", json()).is_number_integer()) {
+                r.value.value["resets_at"] =
+                    (r.value.value["epoch_index"].get<uint64_t>() + 1) * epochSizeSec;
+            }
             respond(reqId, r.ok() ? resultReply(Op::GetQuota, r.value)
                                   : callFail(Op::GetQuota, r.error));
         },

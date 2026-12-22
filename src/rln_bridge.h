@@ -81,8 +81,11 @@ public:
                             std::string rlnIdentifier);
     void getRegistryParameters(uint64_t reqId, std::string registryId,
                                std::string rlnIdentifier);
+    // A non-zero `epochSizeSec` adds the end of the epoch to the reply, as
+    // `resets_at` in Unix seconds: rln_module gives only the epoch's index.
     void getEpochQuota(uint64_t reqId, std::string registryId,
-                       std::string rlnIdentifier, uint64_t timestamp);
+                       std::string rlnIdentifier, uint64_t timestamp,
+                       uint64_t epochSizeSec = 0);
     void generateProof(uint64_t reqId, std::string registryId,
                        std::string rlnIdentifier, std::string signalHex,
                        uint64_t timestamp);

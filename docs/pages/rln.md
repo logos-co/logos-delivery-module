@@ -112,9 +112,9 @@ sends fail until the node holds a membership in
 - Pre-hashed proof methods (`generate_proof_prehashed`,
   `validate_proof_prehashed`) are not used: the library's plugin hands this
   module the signal, not its hash.
-- At startup the library also checks the node's membership with
-  `get_membership_state`. The result doesn't fail startup: a node without an
-  `active` or `grace_period` membership logs a notice and starts anyway.
+- Startup doesn't wait for a membership. Until the node has an `active` or
+  `grace_period` one, `send` is refused at once and `getConnectionState` says
+  why.
 
 `Ready` means the backend started and the bridge answers. It does not mean
 the RLN module's valid-root window is warm — that is a background refresh
@@ -125,6 +125,24 @@ start, and one each send starts in the background. Once a read with a
 `rate_limit` has arrived it does not send past that rate, also with
 `rate-limit-enabled` off. With it on, `rate-limit-messages-per-epoch`
 (default 1) can only lower that limit.
+
+### What an app sees
+
+This module reads `get_membership_state` when the backend has started, on
+every `membership_state_changed` event, and every 30 s until the membership is
+usable. It turns the reply into the `send.reason` of `getConnectionState` and
+`connectionStateChanged`:
+
+| Membership | `send.reason` |
+|---|---|
+| `active`, `grace_period` | none |
+| `prepared`, `pending`, or a provisioning pass that needs nobody | `rate_limit_pending` |
+| provisioning at `awaiting_funding` or `refused` | `rate_limit_action_required` |
+| none, or one that ended, with no provisioning pass | `rate_limit_action_required` |
+| a permanent error, such as an ambiguous selection | `rate_limit_action_required` |
+
+A bring-up that failed (`rlnState` `Failed`) is `rate_limit_failed`, for
+`receive` too.
 
 ### Presets for a test or local deployment
 

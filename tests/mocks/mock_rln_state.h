@@ -4,7 +4,9 @@
 #pragma once
 
 #include <cstdint>
+#include <mutex>
 #include <string>
+#include <vector>
 
 #include <liblogosdelivery_rln.h>
 
@@ -29,6 +31,16 @@ extern std::string g_lastCreateConfigJson;
 // failure carrying this reason, as a start that failed inside the node.
 extern std::string g_startNodeReplyError;
 
+// Every logosdelivery_rln_status_changed argument, in order. A reporter calls it
+// from a thread of its own.
+extern std::vector<std::string> g_reportedStatuses;
+extern std::mutex g_reportedStatusesMutex;
+
+inline std::vector<std::string> reportedStatuses() {
+    std::lock_guard<std::mutex> lock(g_reportedStatusesMutex);
+    return g_reportedStatuses;
+}
+
 extern LogosDeliveryMixRlnCallFn g_mixCallback;
 extern bool g_mixCallbackSetBeforeRuntime;
 extern bool g_nimRuntimeInitialized;
@@ -46,6 +58,10 @@ inline void resetRlnMockState() {
     g_responseFired = false;
     g_lastCreateConfigJson.clear();
     g_startNodeReplyError.clear();
+    {
+        std::lock_guard<std::mutex> lock(g_reportedStatusesMutex);
+        g_reportedStatuses.clear();
+    }
     g_mixCallback = nullptr;
     g_mixCallbackSetBeforeRuntime = false;
     g_nimRuntimeInitialized = false;

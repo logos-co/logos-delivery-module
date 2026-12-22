@@ -72,5 +72,26 @@ Returns `Disconnected`, `PartiallyConnected` or `Connected`, the same values
 the `connectionStateChanged` event carries. The event fires on transitions
 only; this reads the current status.
 
+To learn whether the node can send and receive, and why not:
+
+```bash
+logoscore call delivery_module getConnectionState --json | jq '.result.value'
+```
+
+```json
+{
+  "connectionStatus": "Connected",
+  "send": {
+    "available": false,
+    "reason": "rate_limit_exhausted",
+    "budget": { "limit": 100, "remaining": 0, "resetsAt": 1798036200 }
+  },
+  "receive": { "available": true }
+}
+```
+
+`connectionStateChanged` carries the same `send` and `receive`. The API
+reference of `getConnectionState` lists the reasons.
+
 The `logoscore` binary version is in `logoscore status --json` →
 `.daemon.version`.

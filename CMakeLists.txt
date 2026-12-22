@@ -27,6 +27,8 @@ logos_module(
         src/service_discovery_plugin.cpp
         src/rln_bridge.h
         src/rln_bridge.cpp
+        src/rln_status.h
+        src/rln_status.cpp
         src/rln_presets.h
         src/rln_presets.cpp
         ${TINYCBOR_SOURCES}
