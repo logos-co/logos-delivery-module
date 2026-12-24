@@ -81,6 +81,38 @@ inline constexpr RlnModeRates kDefaultRlnModeRates{
     .edge = RlnRates{.rateLimit = 600, .mixRateLimit = 20}};
 
 /**
+ * @brief Whether the RLN module auto-provisions memberships for a node's
+ * registries.
+ */
+struct RlnProvision {
+    bool relay = true;
+    bool mix = true;
+};
+
+/**
+ * @brief A deployment's auto-provisioning settings for each mode. A preset's
+ * own `provision` and `mix-provision` apply to both modes; a key under `modes`
+ * replaces one for that mode.
+ */
+struct RlnModeProvision {
+    RlnProvision core;
+    RlnProvision edge;
+
+    RlnProvision& of(RlnMode mode) { return mode == RlnMode::Edge ? edge : core; }
+    const RlnProvision& of(RlnMode mode) const { return mode == RlnMode::Edge ? edge : core; }
+};
+
+/**
+ * @brief Default auto-provisioning settings: relay provisioning is enabled for
+ * both modes, while Mix provisioning is enabled for Core and disabled for Edge
+ * (Edge nodes run Mix with `anonymityLevel: Preferred` and fall back cleanly
+ * to plain Lightpush without waiting for wallet funding).
+ */
+inline constexpr RlnModeProvision kDefaultRlnModeProvision{
+    .core = RlnProvision{.relay = true, .mix = true},
+    .edge = RlnProvision{.relay = true, .mix = false}};
+
+/**
  * @brief One deployment's RLN settings, selected by a `createNode` preset.
  *
  * `registryId`, `rlnIdentifier`, `epochSizeSec` and `maxEpochGap` are
@@ -91,9 +123,10 @@ inline constexpr RlnModeRates kDefaultRlnModeRates{
  * `enabled` turns relay (messaging) RLN on. The `mix*` fields, independent
  * of it, describe the registry native Mix proves on: another
  * registry than the relay one, always run at @ref kMixEpochSizeSec and
- * @ref kMixMaxEpochGap. The rates are the one thing that may differ by mode
- * (@ref rates). How a membership is obtained (an allocator, a funded
- * registration) is the RLN module's business and has no key here.
+ * @ref kMixMaxEpochGap. Rates (@ref rates) and auto-provisioning
+ * (@ref provision) may differ by mode. How a membership is obtained (an
+ * allocator, a funded registration) is the RLN module's business and has no
+ * key here.
  */
 struct RlnPresetEntry {
     bool enabled = false;
@@ -107,6 +140,7 @@ struct RlnPresetEntry {
     std::string mixRlnIdentifier;
     std::string mixMetadataTopic;
     RlnModeRates rates;
+    RlnModeProvision provision = kDefaultRlnModeProvision;
 
     /** @brief Whether the deployment names a registry for native Mix. */
     bool hasMix() const { return !mixRegistryId.empty(); }

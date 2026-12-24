@@ -1174,6 +1174,8 @@ LOGOS_TEST(preset_table_refuses_a_key_of_the_wrong_type) {
              Typed{"enabled", R"("true")", "a boolean"},
              Typed{"enable-validation", "0", "a boolean"},
              Typed{"manage-backend", R"("false")", "a boolean"},
+             Typed{"provision", R"("false")", "a boolean"},
+             Typed{"mix-provision", "1", "a boolean"},
              Typed{"registry-id", "7", "a string"},
              Typed{"rln-identifier", "true", "a string"},
              Typed{"mix-registry-id", "[]", "a string"},
@@ -1259,26 +1261,35 @@ LOGOS_TEST(preset_table_parses_modes_over_the_entry) {
     LOGOS_ASSERT_EQ(table["logos.test"].rates.edge.rateLimit, static_cast<uint64_t>(0));
     LOGOS_ASSERT_EQ(table["logos.test"].rates.core.rateLimit, static_cast<uint64_t>(100));
 
-    // Without `modes` both modes run at the entry's rates.
+    // Without `modes` both modes run at the entry's rates; Edge still disables
+    // Mix auto-provisioning by default while Core keeps it enabled.
     LOGOS_ASSERT_TRUE(parseRlnPresetTable(kRlnPresetTableWithMix, table).empty());
     {
         const RlnPresetEntry& plain = table["logos.test"];
         LOGOS_ASSERT_EQ(plain.rates.edge.rateLimit, static_cast<uint64_t>(100));
         LOGOS_ASSERT_EQ(plain.rates.edge.mixRateLimit, static_cast<uint64_t>(20));
-        LOGOS_ASSERT_EQ(rlnBackendStartConfig(plain, RlnMode::Edge),
-                        rlnBackendStartConfig(plain, RlnMode::Core));
+        auto plainEdge = nlohmann::json::parse(rlnBackendStartConfig(plain, RlnMode::Edge));
+        auto plainCore = nlohmann::json::parse(rlnBackendStartConfig(plain, RlnMode::Core));
+        LOGOS_ASSERT_EQ(plainEdge["registries"][0].dump(), plainCore["registries"][0].dump());
+        LOGOS_ASSERT_EQ(plainEdge["registries"][1].value("rate_limit", 0), 20);
+        LOGOS_ASSERT_EQ(plainCore["registries"][1].value("rate_limit", 0), 20);
+        LOGOS_ASSERT_EQ(plainEdge["registries"][1].at("provision").get<bool>(), false);
+        LOGOS_ASSERT_FALSE(plainCore["registries"][1].contains("provision"));
     }
     std::string err;
     ::unsetenv(kRlnPresetsEnvVar);
     // The built-in logos.test asks the relay rate alike in both modes and the
-    // mix rate by mode.
+    // mix rate by mode; Edge disables Mix auto-provisioning by default.
     const RlnPresetEntry builtin = resolveRlnPreset("logos.test", err);
     LOGOS_ASSERT_TRUE(err.empty());
     auto builtinEdge = nlohmann::json::parse(rlnBackendStartConfig(builtin, RlnMode::Edge));
     auto builtinCore = nlohmann::json::parse(rlnBackendStartConfig(builtin, RlnMode::Core));
     LOGOS_ASSERT_EQ(builtinEdge["registries"][0].dump(), builtinCore["registries"][0].dump());
+    LOGOS_ASSERT_FALSE(builtinEdge["registries"][0].contains("provision"));
     LOGOS_ASSERT_EQ(builtinEdge["registries"][1].value("rate_limit", 0), 20);
+    LOGOS_ASSERT_EQ(builtinEdge["registries"][1].at("provision").get<bool>(), false);
     LOGOS_ASSERT_EQ(builtinCore["registries"][1].value("rate_limit", 0), 100);
+    LOGOS_ASSERT_FALSE(builtinCore["registries"][1].contains("provision"));
     LOGOS_ASSERT_EQ(std::string(rlnModeName(RlnMode::Core)), std::string("Core"));
     LOGOS_ASSERT_EQ(std::string(rlnModeName(RlnMode::Edge)), std::string("Edge"));
 }
@@ -1363,6 +1374,10 @@ LOGOS_TEST(preset_table_refuses_unusable_modes) {
              // Typed like the entry's own keys.
              Refused{relayOnly + R"(,"modes":{"core":{"rate-limit":"many"}})",
                      "mode core: rate-limit must be an unsigned integer"},
+             Refused{withMix + R"(,"modes":{"edge":{"provision":"false"}})",
+                     "mode edge: provision must be a boolean"},
+             Refused{withMix + R"(,"modes":{"core":{"mix-provision":0}})",
+                     "mode core: mix-provision must be a boolean"},
          }) {
         const std::string err = parseRlnPresetTable(R"({"logos.test":{)" + r.keys + "}}", table);
         LOGOS_ASSERT_EQ(err, "preset \"logos.test\" " + r.error);
@@ -1421,10 +1436,13 @@ LOGOS_TEST(the_backend_start_config_names_both_registries) {
     LOGOS_ASSERT_EQ(relayRateOnly["registries"][0].value("rate_limit", 0), 600);
     LOGOS_ASSERT_FALSE(relayRateOnly["registries"][1].contains("rate_limit"));
 
-    // The rates are the mode's: Edge, which has none here, asks none.
+    // The rates are the mode's: Edge, which has none here, asks none, and
+    // disables Mix auto-provisioning by default while keeping Relay intact.
     auto edge = nlohmann::json::parse(rlnBackendStartConfig(cfg, RlnMode::Edge));
     LOGOS_ASSERT_FALSE(edge["registries"][0].contains("rate_limit"));
+    LOGOS_ASSERT_FALSE(edge["registries"][0].contains("provision"));
     LOGOS_ASSERT_FALSE(edge["registries"][1].contains("rate_limit"));
+    LOGOS_ASSERT_EQ(edge["registries"][1].at("provision").get<bool>(), false);
 
     // Relay only, with a gap and no rate.
     RlnPresetEntry relay;
@@ -1438,6 +1456,66 @@ LOGOS_TEST(the_backend_start_config_names_both_registries) {
     const nlohmann::json expectedOnly{
         {"registry_id", "reg"}, {"epoch_size_sec", 600}, {"max_epoch_gap", 2}};
     LOGOS_ASSERT_TRUE(only["registries"][0] == expectedOnly);
+}
+
+// Auto-provisioning defaults to enabled for Relay in both modes and for Mix in
+// Core, and disabled for Mix in Edge; preset JSON keys `provision` and
+// `mix-provision` (at top level or under `modes`) override those defaults and
+// propagate into rlnBackendStartConfig.
+LOGOS_TEST(rln_backend_start_config_provision_defaults_and_overrides) {
+    const std::string withMix =
+        R"("enabled":true,"registry-id":"reg","epoch-size-sec":600,)"
+        R"("mix-registry-id":"mixreg","mix-metadata-topic":"/t")";
+    std::map<std::string, RlnPresetEntry> table;
+
+    // Top-level `provision: false` disables relay provisioning in both modes;
+    // `mix-provision: true` enables Mix provisioning even on Edge.
+    LOGOS_ASSERT_EQ(parseRlnPresetTable(
+                        R"({"logos.test":{)" + withMix
+                            + R"(,"provision":false,"mix-provision":true}})",
+                        table),
+                    std::string());
+    {
+        const RlnPresetEntry& entry = table["logos.test"];
+        for (RlnMode mode : {RlnMode::Core, RlnMode::Edge}) {
+            auto cfg = nlohmann::json::parse(rlnBackendStartConfig(entry, mode));
+            LOGOS_ASSERT_EQ(cfg["registries"][0].at("provision").get<bool>(), false);
+            LOGOS_ASSERT_FALSE(cfg["registries"][1].contains("provision"));
+        }
+    }
+
+    // Top-level `mix-provision: false` disables Mix provisioning on Core too,
+    // while leaving Relay provisioning enabled.
+    LOGOS_ASSERT_EQ(parseRlnPresetTable(
+                        R"({"logos.test":{)" + withMix + R"(,"mix-provision":false}})",
+                        table),
+                    std::string());
+    {
+        const RlnPresetEntry& entry = table["logos.test"];
+        auto core = nlohmann::json::parse(rlnBackendStartConfig(entry, RlnMode::Core));
+        LOGOS_ASSERT_FALSE(core["registries"][0].contains("provision"));
+        LOGOS_ASSERT_EQ(core["registries"][1].at("provision").get<bool>(), false);
+    }
+
+    // Per-mode overrides under `modes` replace the entry's values for that mode
+    // only (e.g., gifted Edge users disabling Relay provisioning while Core
+    // keeps both Relay and Mix provisioning enabled).
+    LOGOS_ASSERT_EQ(parseRlnPresetTable(
+                        R"({"logos.test":{)" + withMix
+                            + R"(,"modes":{"edge":{"provision":false,"mix-provision":true},)"
+                            + R"("core":{"mix-provision":false}}}})",
+                        table),
+                    std::string());
+    {
+        const RlnPresetEntry& entry = table["logos.test"];
+        auto edge = nlohmann::json::parse(rlnBackendStartConfig(entry, RlnMode::Edge));
+        LOGOS_ASSERT_EQ(edge["registries"][0].at("provision").get<bool>(), false);
+        LOGOS_ASSERT_FALSE(edge["registries"][1].contains("provision"));
+
+        auto core = nlohmann::json::parse(rlnBackendStartConfig(entry, RlnMode::Core));
+        LOGOS_ASSERT_FALSE(core["registries"][0].contains("provision"));
+        LOGOS_ASSERT_EQ(core["registries"][1].at("provision").get<bool>(), false);
+    }
 }
 
 // A config that turns mix on inherits the deployment's mix registry, scope and

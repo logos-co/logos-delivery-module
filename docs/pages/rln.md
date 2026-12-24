@@ -303,6 +303,7 @@ only these:
 | key | |
 |---|---|
 | `rate-limit`, `mix-rate-limit` | the rates the node's memberships are asked at |
+| `provision`, `mix-provision` | whether the RLN module auto-provisions the relay / Mix membership (`provision` defaults to `true` for both modes; `mix-provision` defaults to `true` for Core and `false` for Edge) |
 
 A key a mode sets replaces the entry's value for nodes of that mode; a key it
 leaves out is inherited from the entry, and a mode the entry does not name

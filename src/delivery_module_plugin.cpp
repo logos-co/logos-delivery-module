@@ -1489,6 +1489,7 @@ void DeliveryModuleImpl::joinRlnBringUp()
 std::string rlnBackendStartConfig(const RlnPresetEntry& preset, RlnMode mode)
 {
     const RlnRates& rates = preset.rates.of(mode);
+    const RlnProvision& provision = preset.provision.of(mode);
     // Each registry is an entry of its own: rln_module reads a top-level gap
     // or rate as the default for every entry, so the relay registry's would
     // reach the mix one. The top-level epoch size is the one key it requires.
@@ -1506,6 +1507,9 @@ std::string rlnBackendStartConfig(const RlnPresetEntry& preset, RlnMode mode)
         if (rates.rateLimit != 0) {
             relay["rate_limit"] = rates.rateLimit;
         }
+        if (!provision.relay) {
+            relay["provision"] = false;
+        }
         startCfg["registries"].push_back(std::move(relay));
     }
     if (preset.hasMix()) {
@@ -1515,6 +1519,9 @@ std::string rlnBackendStartConfig(const RlnPresetEntry& preset, RlnMode mode)
                            {"max_epoch_gap", kMixMaxEpochGap}};
         if (rates.mixRateLimit != 0) {
             mix["rate_limit"] = rates.mixRateLimit;
+        }
+        if (!provision.mix) {
+            mix["provision"] = false;
         }
         startCfg["registries"].push_back(std::move(mix));
     }

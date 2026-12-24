@@ -183,12 +183,16 @@ std::string parseEntry(const nlohmann::json& value, const std::string& who, RlnP
     entry.mixRegistryId = read.str("mix-registry-id");
     entry.mixRlnIdentifier = read.str("mix-rln-identifier");
     entry.mixMetadataTopic = read.str("mix-metadata-topic");
-    // A rate key sets both modes' rate; one left out keeps each mode's default.
+    // A rate or provision key sets both modes; one left out keeps each mode's default.
     entry.rates = kDefaultRlnModeRates;
+    entry.provision = kDefaultRlnModeProvision;
     for (RlnMode mode : {RlnMode::Core, RlnMode::Edge}) {
         RlnRates& rates = entry.rates.of(mode);
         rates.rateLimit = read.number("rate-limit", rates.rateLimit);
         rates.mixRateLimit = read.number("mix-rate-limit", rates.mixRateLimit);
+        RlnProvision& prov = entry.provision.of(mode);
+        prov.relay = read.flag("provision", prov.relay);
+        prov.mix = read.flag("mix-provision", prov.mix);
     }
     if (!read.error.empty()) {
         return read.error;
@@ -234,13 +238,15 @@ std::string parseEntry(const nlohmann::json& value, const std::string& who, RlnP
 // every node.
 bool isModeKey(const std::string& key)
 {
-    static const std::vector<std::string> keys = {"rate-limit", "mix-rate-limit"};
+    static const std::vector<std::string> keys = {
+        "rate-limit", "mix-rate-limit", "provision", "mix-provision"};
     return std::find(keys.begin(), keys.end(), key) != keys.end();
 }
 
-// Reads a preset's `modes` into `rates`, which holds the entry's own rates for
-// both modes: a key a mode sets, 0 included, replaces that mode's rate.
-std::string parseModes(const nlohmann::json& value, const std::string& name, RlnModeRates& rates)
+// Reads a preset's `modes` into `rates` and `provision`, which hold the
+// entry's own values for both modes: a key a mode sets replaces that mode's.
+std::string parseModes(const nlohmann::json& value, const std::string& name,
+                       RlnModeRates& rates, RlnModeProvision& provision)
 {
     const auto modesIt = value.find("modes");
     if (modesIt == value.end()) {
@@ -274,9 +280,12 @@ std::string parseModes(const nlohmann::json& value, const std::string& name, Rln
             }
         }
         RlnRates& modeRates = rates.of(mode);
+        RlnProvision& modeProvision = provision.of(mode);
         EntryReader read{item.value(), inMode, {}};
         modeRates.rateLimit = read.number("rate-limit", modeRates.rateLimit);
         modeRates.mixRateLimit = read.number("mix-rate-limit", modeRates.mixRateLimit);
+        modeProvision.relay = read.flag("provision", modeProvision.relay);
+        modeProvision.mix = read.flag("mix-provision", modeProvision.mix);
         if (!read.error.empty()) {
             return read.error;
         }
@@ -319,7 +328,8 @@ std::string parseRlnPresetTable(const std::string& json,
             !failure.empty()) {
             return failure;
         }
-        if (std::string failure = parseModes(value, name, entry.rates); !failure.empty()) {
+        if (std::string failure = parseModes(value, name, entry.rates, entry.provision);
+            !failure.empty()) {
             return failure;
         }
         parsed[name] = entry;
